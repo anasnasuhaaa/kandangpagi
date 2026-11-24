@@ -1,11 +1,11 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-function Table({ className, scrollLabel, ...props }: React.ComponentProps<"table"> & { scrollLabel?: string }) {
+function Table({ className, scrollLabel, containerClassName, ...props }: React.ComponentProps<"table"> & { scrollLabel?: string; containerClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className={cn("relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", containerClassName)}
       tabIndex={scrollLabel ? 0 : undefined}
       role={scrollLabel ? "region" : undefined}
       aria-label={scrollLabel}

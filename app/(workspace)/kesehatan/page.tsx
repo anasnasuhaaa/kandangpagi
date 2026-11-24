@@ -68,7 +68,7 @@ async function HealthContent({ searchParams }: Props) {
       </section>
     }>
       <LedgerTable path={path} tab={tab}
-      label={tabs.find((item) => item.value === tab)!.label} rows={rows} columns={columns} query={query} choices={filterOptions} />
+      actionsAllowed={operator && (tab === "kejadian" || tab === "karantina")} label={tabs.find((item) => item.value === tab)!.label} rows={rows} columns={columns} query={query} choices={filterOptions} />
     </ModuleTabs>
   </>;
 }

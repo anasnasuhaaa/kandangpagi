@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { ColumnVisibility } from "./column-visibility";
 import { Button } from "@/components/ui/button";
 import { nextTableSort, sortParams, tableHref, tableParam, tableColumn, type DataColumn, type TableSort } from "@/lib/domain/table-sort";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 export { tableColumn, type DataColumn };
 
+export const detailsColumn = tableColumn("details", "Rincian");
 export const actionColumn = tableColumn("actions", "Tindakan", "actions");
 
 type Sorting = { current?: TableSort } & (
@@ -35,11 +37,11 @@ const cellStyles = {
   number: "text-right tabular-nums",
   date: "tabular-nums",
   wrap: "min-w-32 max-w-72 whitespace-normal wrap-anywhere",
-  actions: "w-px text-right",
+  actions: "sticky right-0 z-10 w-px border-l bg-card text-right",
 };
 
 export function DataCell({ column, children }: { column: DataColumn; children: ReactNode }) {
-  return <TableCell className={column.variant && cellStyles[column.variant]}>{children}</TableCell>;
+  return <TableCell data-column={column.key} className={column.variant && cellStyles[column.variant]}>{children}</TableCell>;
 }
 
 export function DataTableRow({ number, children }: { number: number; children: ReactNode }) {
@@ -50,7 +52,7 @@ export function DataTableRow({ number, children }: { number: number; children: R
 }
 
 export function DataTable({
-  label, columns, children, toolbar, pagination, empty, loading = false, sorting,
+  label, columns, children, toolbar, pagination, empty, loading = false, sorting, bounded = false, visibility = false,
 }: {
   label: string;
   columns: readonly DataColumn[];
@@ -60,19 +62,18 @@ export function DataTable({
   empty?: ReactNode;
   loading?: boolean;
   sorting?: Sorting;
+  bounded?: boolean;
+  visibility?: boolean;
 }) {
-  return (
-    <Card className="min-w-0 gap-0 py-0">
-      {toolbar && <div className="border-b p-3 sm:p-4">{toolbar}</div>}
-      <Table aria-label={label} scrollLabel={label} aria-busy={loading} className="text-[0.8125rem]">
-        <TableHeader className="bg-muted/45 [&_tr]:hover:bg-transparent">
+  const table = <Table aria-label={label} scrollLabel={label} aria-busy={loading} containerClassName={bounded ? "max-h-[min(65dvh,34rem)]" : undefined} className="text-[0.8125rem]">
+        <TableHeader className={cn("bg-muted [&_tr]:hover:bg-transparent", bounded && "sticky top-0 z-20")}>
           <TableRow>
             <TableHead scope="col" className="w-px text-right">#</TableHead>
             {columns.map((column) => (
               <TableHead key={column.key} scope="col" data-column={column.key}
                 aria-sort={sorting?.current?.column === column.key ? sorting.current.direction === "asc" ? "ascending" : "descending" : undefined}
-                className={cn(column.variant === "number" && "text-right", column.variant === "actions" && "w-px text-right")}>
-                {sorting && column.variant !== "actions" ? <SortHeader column={column} sorting={sorting} /> : column.label}
+                className={cn(column.variant === "number" && "text-right", column.key === "details" && "w-px", column.variant === "actions" && "sticky right-0 z-10 w-px border-l bg-muted text-right")}>
+                {sorting && column.variant !== "actions" && column.key !== "details" ? <SortHeader column={column} sorting={sorting} /> : column.label}
               </TableHead>
             ))}
           </TableRow>
@@ -82,9 +83,13 @@ export function DataTable({
             {loading ? <Skeleton className="m-4 h-16" /> : <span className="sr-only">Tidak ada hasil</span>}
           </TableCell>
         </TableRow> : children}</TableBody>
-      </Table>
+      </Table>;
+
+  return <Card className="min-w-0 gap-0 py-0">
+      {visibility
+        ? <ColumnVisibility key={label} columns={columns} sortColumn={sorting?.current?.column} toolbar={toolbar}>{table}</ColumnVisibility>
+        : <>{toolbar && <div className="border-b p-3 sm:p-4">{toolbar}</div>}{table}</>}
       {!loading && !children && empty}
       {pagination && <div className="border-t p-3 sm:p-4">{pagination}</div>}
-    </Card>
-  );
+    </Card>;
 }

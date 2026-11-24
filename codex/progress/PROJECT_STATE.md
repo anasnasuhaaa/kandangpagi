@@ -72,3 +72,4 @@
 | 07 Pencatatan cepat dan harian | Selesai | [Laporan](reports/operational/STAGE_07_REPORT.md) |
 | 08 Formulir dan footer | Selesai | [Laporan](reports/operational/STAGE_08_REPORT.md) |
 | 09 Panel perhatian | Selesai | [Laporan](reports/operational/STAGE_09_REPORT.md) |
+| 10 Tabel dan paginasi | Selesai | [Laporan](reports/operational/STAGE_10_REPORT.md) |

@@ -1,3 +1,4 @@
+import { readPageSize } from "../../lib/domain/table-pagination";
 import { and, asc, count, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { database, type Transaction } from "../../db";
@@ -271,7 +272,7 @@ export async function populationDashboard(headers: Headers, period: Period, db =
 }
 
 export async function populationPage(headers: Headers, input: {
-  date: string; from: string; barnId?: string; flockId?: string; search: string; page: number; tab: string; sort?: TableSort;
+  date: string; from: string; barnId?: string; flockId?: string; search: string; page: number; pageSize?: number; tab: string; sort?: TableSort;
 }, db = database()) {
   await requireRole(headers, farmReaders, db);
   const [barnRows, flockRows, snapshot] = await Promise.all([
@@ -279,7 +280,7 @@ export async function populationPage(headers: Headers, input: {
     db.select().from(flocks).orderBy(asc(flocks.code)),
     populationPeriodData(db, { from: input.date, to: input.date, barnId: input.barnId, flockId: input.flockId }),
   ]);
-  const pageSize = 12;
+  const pageSize = readPageSize(input.pageSize);
   const source = alias(barns, "source_barn");
   const destination = alias(barns, "target_barn");
   const reversal = alias(farmEvents, "reversal_event");
@@ -316,7 +317,7 @@ export async function populationPage(headers: Headers, input: {
       .innerJoin(populationMovements, eq(populationMovements.id, farmEvents.id))
       .innerJoin(flocks, eq(flocks.id, populationMovements.flockId)).where(query);
     total = result.total;
-    const page = Math.min(input.page, Math.max(1, Math.ceil(total / pageSize)));
+    const page = Math.max(1, Math.min(input.page, Math.max(1, Math.ceil(total / pageSize))));
     const sort = await tableOrder(db, input.sort, {
       date: { expression: farmEvents.businessDate }, flock: textOrder(flocks.name), kind: labelOrder(populationMovements.kind, movementLabels),
       count: { expression: populationMovements.count }, source: textOrder(source.name), target: textOrder(destination.name),
@@ -353,7 +354,7 @@ export async function populationPage(headers: Headers, input: {
     }
   }
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.min(input.page, pages);
+  const current = Math.max(1, Math.min(input.page, pages));
   const start = (current - 1) * pageSize;
   return {
     barns: barnTable.slice(start, start + pageSize), flocks: flockTable.slice(start, start + pageSize),

@@ -120,6 +120,10 @@ test("dated population ledger, corrections and role boundaries", async (t) => {
     assert.equal(first.total, counts.length);
     assert.equal(first.history.length, 12);
     assert.deepEqual([...first.history, ...second.history].map(({ count }) => count), counts.toSorted((a, b) => a - b));
+    const expanded = await populationPage(owner.headers, { ...input, page: 999, pageSize: 25 }, db);
+    assert.equal(expanded.current, 1);
+    assert.equal(expanded.pageSize, 25);
+    assert.deepEqual(expanded.history.map(({ count }) => count), counts.toSorted((a, b) => a - b));
     const byActor = await populationPage(owner.headers, { ...input, page: 1, sort: { column: "actor", direction: "asc" } }, db);
     assert.equal(byActor.total, counts.length);
     await assert.rejects(populationPage(reseller.headers, { ...input, page: 1 }, db), /tidak memiliki akses/);

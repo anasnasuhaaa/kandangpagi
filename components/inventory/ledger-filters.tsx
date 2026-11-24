@@ -1,6 +1,7 @@
 "use client";
 
 import { FilterToolbar, type FilterChoice } from "@/components/shared/filter-toolbar";
+import { pageSizeQuery } from "@/lib/domain/table-pagination";
 import { scopeTableParams, sortParams, tableHref, type TableSort } from "@/lib/domain/table-sort";
 import { businessDate, shiftBusinessDate } from "@/lib/format";
 import type { Choice } from "./ledger-form";
@@ -8,7 +9,7 @@ import type { Choice } from "./ledger-form";
 export type LedgerKindFilter = { value: string; choices: readonly Choice[] };
 
 export function LedgerFilters({ path, tab, query, choices, filterLabel = "Kategori", kind, showPeriod = true, snapshot, scope, preserve = {} }: {
-  path: string; tab: string; query: { from: string; to: string; search: string; filter: string; sort?: TableSort; defaultPeriod?: { from: string; to: string } };
+  path: string; tab: string; query: { from: string; to: string; search: string; filter: string; sort?: TableSort; pageSize?: number; defaultPeriod?: { from: string; to: string } };
   choices: Choice[];
   filterLabel?: string;
   kind?: LedgerKindFilter;
@@ -27,6 +28,6 @@ export function LedgerFilters({ path, tab, query, choices, filterLabel = "Katego
     searchLabel="Cari catatan" fields={() => fields}
     href={({ mulai, akhir, cari, filter, jenis }) => tableHref(path, { ...preserve,
       ...scopeTableParams({ mulai: snapshot ? "" : mulai ?? "", akhir: akhir ?? "", cari: cari ?? "", filter: filter ?? "", jenis: kind ? jenis ?? "" : "" }, scope),
-      ...sortParams(query.sort, scope), tab,
+      ...sortParams(query.sort, scope), ...scopeTableParams({ ukuran: pageSizeQuery(query.pageSize ?? 12) }, scope), tab,
     })} />;
 }

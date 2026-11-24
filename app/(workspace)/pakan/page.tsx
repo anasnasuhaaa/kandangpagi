@@ -198,7 +198,7 @@ function StockSection({ data, query, role, forms, view, intent }: SectionProps &
         </nav>
       </div>
       <LedgerTable path={path} tab={view} query={query} label={table.label} rows={table.rows}
-        columns={table.columns} snapshot={view === "stok"} choices={forms.products} filterLabel="Pakan"
+        columns={table.columns} actionsAllowed={operator && view === "stok" && query.to === forms.today} snapshot={view === "stok"} choices={forms.products} filterLabel="Pakan"
         empty={data.products.length === 0 ? <EmptyState title="Belum ada jenis pakan" description={administrator
           ? "Daftarkan jenis pakan terlebih dahulu agar stoknya bisa dicatat."
           : "Hubungi Administrator untuk mendaftarkan jenis pakan."}

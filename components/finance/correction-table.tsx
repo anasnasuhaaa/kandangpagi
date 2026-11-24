@@ -59,7 +59,7 @@ export async function CorrectionTable({ path, tab, query, administrator, scope, 
       <MetricCard icon={History} label="Koreksi menunggu" value={requests.filter(({ request }) => request.status === "pending").length} />
       {choices.length > 0 && <CorrectionForm choices={choices} direct={false} />}
     </div>
-    <LedgerTable path={path} tab={tab} label="Permintaan koreksi" rows={rows} query={query} scope={scope} preserve={preserve}
+    <LedgerTable actionsAllowed={administrator} path={path} tab={tab} label="Permintaan koreksi" rows={rows} query={query} scope={scope} preserve={preserve}
       columns={[col("correction-date", "Tanggal catatan", "date"), col("correction-event", "Kegiatan"), col("requester", "Pemohon"), col("original", "Nilai awal", "number"), col("proposed", "Usulan", "number"), col("reason", "Alasan", "wrap"), col("correction-status", "Status"), col("review", "Alasan tinjauan", "wrap")]}
       choices={Object.entries(correctionPresentation).map(([value, { label }]) => ({ value, label }))} />
   </section>;

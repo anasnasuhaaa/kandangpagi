@@ -1,3 +1,4 @@
+import { readPageSize } from "../../lib/domain/table-pagination";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { database, type Database, type Transaction } from "../../db";
@@ -220,11 +221,11 @@ export async function changeOwnPassword(headers: Headers, raw: unknown, db = dat
   });
 }
 
-export async function listAccounts(headers: Headers, search: string, page: number, db = database(), sort?: TableSort) {
+export async function listAccounts(headers: Headers, search: string, page: number, db = database(), sort?: TableSort, size?: number) {
   await requireRole(headers, ["administrator"], db);
   const needle = search.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&");
   const where = needle ? or(ilike(user.name, `%${needle}%`), ilike(user.email, `%${needle}%`)) : undefined;
-  const perPage = 12;
+  const perPage = readPageSize(size);
   const [totals] = await db.select({ count: count() }).from(user).where(where);
   const pages = Math.max(1, Math.ceil(totals.count / perPage));
   const current = Math.max(1, Math.min(page, pages));
@@ -238,9 +239,9 @@ export async function listAccounts(headers: Headers, search: string, page: numbe
   return { rows, pages, current, total: totals.count, pageSize: perPage };
 }
 
-export async function listAccountAudit(headers: Headers, page: number, db = database(), sort?: TableSort) {
+export async function listAccountAudit(headers: Headers, page: number, db = database(), sort?: TableSort, size?: number) {
   await requireRole(headers, ["administrator"], db);
-  const limit = 15;
+  const limit = readPageSize(size, 15);
   const where = and(eq(auditEvents.entity, "account"), isNull(auditEvents.spaceId));
   const [totals] = await db.select({ count: count() }).from(auditEvents).where(where);
   const pages = Math.max(1, Math.ceil(totals.count / limit));

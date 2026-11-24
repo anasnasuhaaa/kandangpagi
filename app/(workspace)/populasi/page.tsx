@@ -1,6 +1,10 @@
+import { pageSizeQuery, readPageSize } from "@/lib/domain/table-pagination";
 import { RecordingIntentScope } from "@/components/shared/recording-intent";
 import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
+import Link from "next/link";
+import { RowDetail } from "@/components/shared/row-detail";
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bird, CircleMinus, House, Minus, PackageOpen, Users } from "lucide-react";
 import { headers } from "next/headers";
@@ -8,16 +12,16 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PopulationFilters } from "@/components/population/filters";
 import { BarnForm, BarnStatusAction, CancelMovementAction, FlockForm, MovementForm } from "@/components/population/forms";
-import { actionColumn, DataTable, DataTableRow, tableColumn as col } from "@/components/shared/data-table";
+import { actionColumn, DataCell, DataTable, DataTableRow, detailsColumn, type DataColumn, tableColumn as col } from "@/components/shared/data-table";
 import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { ModuleTabs } from "@/components/shared/module-tabs";
 import { PageLinks } from "@/components/shared/page-links";
 import { SemanticIndicator, StatusBadge, statusPresentation } from "@/components/shared/status-badge";
 import { TableCell } from "@/components/ui/table";
-import { readTableSort, sortParams } from "@/lib/domain/table-sort";
+import { readTableSort, sortParams, tableHref } from "@/lib/domain/table-sort";
 import { activeStatus, flockPlacementStatus, movementPresentation, recordStatus } from "@/lib/status-presentation";
 import { populationPeriod } from "@/lib/domain/population-input";
-import { businessDate, businessTimeZone, formatDate, formatQuantity } from "@/lib/format";
+import { shiftBusinessDate, businessDate, businessTimeZone, formatDate, formatQuantity } from "@/lib/format";
 import { requireModule } from "@/server/auth/workspace";
 import { populationPage } from "@/server/services/population";
 
@@ -60,8 +64,9 @@ async function PopulationContent({ searchParams }: Props) {
       tab === "mutasi" ? movementColumns : [...movementColumns, col("actor", "Dicatat oleh", "wrap"), col("recorded", "Waktu (WIB)", "date"), col("status", "Status")];
   const requested = readTableSort(raw);
   const sort = columns.some(({ key }) => key === requested?.column) ? requested : undefined;
-  const query = { tab, cari, mulai: period.from, akhir: period.to, kandang: period.barnId ?? "", kelompok: period.flockId ?? "" };
-  const data = await populationPage(await headers(), { date: period.to, from: period.from, barnId: period.barnId, flockId: period.flockId, search: cari, page: halaman, tab, sort });
+  const pageSize = readPageSize(raw.ukuran);
+  const query = { tab, cari, ukuran: pageSizeQuery(pageSize), mulai: period.from, akhir: period.to, kandang: period.barnId ?? "", kelompok: period.flockId ?? "" };
+  const data = await populationPage(await headers(), { date: period.to, from: period.from, barnId: period.barnId, flockId: period.flockId, search: cari, page: halaman, pageSize, tab, sort });
   const date = data.snapshot.timeline[0];
   const admin = actor.role === "administrator";
   const operator = admin || actor.role === "abk";
@@ -77,9 +82,11 @@ async function PopulationContent({ searchParams }: Props) {
   const contextualAction = action && canOpenRecording(raw.catat, path, tab, recording)
     ? <RecordingIntentScope intent={recording}>{action}</RecordingIntentScope> : action;
 
-  const hasActions = admin && (tab === "kandang" ? data.barns.length > 0 : tab === "riwayat" && data.history.some(canCancel));
-  const rows = tab === "kandang" ? renderBarns(data, hasActions) : tab === "kelompok" ? renderFlocks(data) : renderMoves(data, tab === "riwayat", hasActions);
+  const hasActions = admin && (tab === "kandang" || tab === "riwayat");
   const title = tabs.find((item) => item.value === tab)!.label;
+  const rows = tab === "kandang" ? renderBarns(data, hasActions) : tab === "kelompok" ? renderFlocks(data, columns, title) : renderMoves(data, tab === "riwayat", hasActions, columns, title);
+  const wide = columns.length >= 6;
+  const narrowed = cari || period.barnId || period.flockId || period.to !== today || period.from !== shiftBusinessDate(today, -29);
 
   return (
     <>
@@ -92,13 +99,17 @@ async function PopulationContent({ searchParams }: Props) {
           <MetricCard icon={House} label="Kandang aktif saat ini" value={formatQuantity(data.barnOptions.filter(({ active }) => active).length)} />
         </section>
       }>
-        <DataTable label={title} columns={hasActions ? [...columns, actionColumn] : columns} sorting={{ path, query, current: sort }}
+        <DataTable label={title} columns={[...columns, ...(wide ? [detailsColumn] : []), ...(hasActions ? [actionColumn] : [])]} visibility={wide} sorting={{ path, query, current: sort }} bounded={rows.length > 15}
           toolbar={<PopulationFilters key={String(raw.tab) + "-" + period.from + period.to + (period.barnId ?? "") + (period.flockId ?? "") + cari}
-            path={path} tab={tab} from={period.from} to={period.to} search={cari} barnId={period.barnId} flockId={period.flockId} barns={barnChoices} flocks={flockChoices} today={today} sort={sort} />}
-          empty={<EmptyState title="Belum ada catatan" description={
-            tab === "kelompok" && !activeBarns.length ? "Diperlukan kandang aktif sebelum mencatat kelompok." : "Catatan yang sesuai dengan pencarian dan filter akan muncul di sini."
-          } />}
-          pagination={<PageLinks label={title} path={path} current={data.current} pages={data.pages} total={data.total} query={{ ...query, ...sortParams(sort) }} />}>
+            path={path} tab={tab} from={period.from} to={period.to} search={cari} barnId={period.barnId} flockId={period.flockId} barns={barnChoices} flocks={flockChoices} today={today} sort={sort} pageSize={pageSize} />}
+          empty={tab === "kelompok" && !activeBarns.length
+            ? <EmptyState title="Belum ada kandang aktif" description="Diperlukan kandang aktif sebelum mencatat kelompok." />
+            : <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+              <p className="text-sm text-muted-foreground">{narrowed ? "Tidak ada hasil yang cocok." : "Belum ada catatan."}</p>
+              {narrowed && <Link href={tableHref(path, { tab, ukuran: query.ukuran, ...sortParams(sort) })}
+                className={buttonVariants({ variant: "outline" })} scroll={false}>Reset filter tabel</Link>}
+            </div>}
+          pagination={<PageLinks label={title} path={path} current={data.current} pages={data.pages} total={data.total} pageSize={pageSize} query={{ ...query, ...sortParams(sort) }} />}>
           {rows.length ? rows : undefined}
         </DataTable>
       </ModuleTabs>
@@ -112,25 +123,28 @@ function renderBarns(data: View, admin: boolean) {
       <TableCell className="font-medium">{barn.code}</TableCell>
       <TableCell className="min-w-32 max-w-64 whitespace-normal wrap-anywhere">{barn.name}</TableCell><TableCell className="min-w-28 max-w-56 whitespace-normal wrap-anywhere">{barn.location || "—"}</TableCell>
       <TableCell><StatusBadge {...activeStatus(barn.active)} /></TableCell>
-      {admin && <TableCell className="w-px text-right"><RowActions actions={[{ id: "status", label: barn.active ? "Nonaktifkan" : "Aktifkan kembali",
-        icon: barn.active ? "cancel" : "check", destructive: barn.active, content: <BarnStatusAction barnId={barn.id} name={barn.name} active={barn.active} /> }]} /></TableCell>}
+      {admin && <DataCell column={actionColumn}><RowActions actions={[{ id: "status", label: barn.active ? "Nonaktifkan" : "Aktifkan kembali",
+        icon: barn.active ? "cancel" : "check", destructive: barn.active, content: <BarnStatusAction barnId={barn.id} name={barn.name} active={barn.active} /> }]} /></DataCell>}
     </DataTableRow>
   ));
 }
 
-function renderFlocks(data: View) {
+function renderFlocks(data: View, columns: DataColumn[], title: string) {
   return data.flocks.map((flock, index) => {
     const position = data.snapshot.placements.get(flock.id);
     const barn = data.barnOptions.find((item) => item.id === position?.barnId);
-    return (
-      <DataTableRow key={flock.id} number={(data.current - 1) * data.pageSize + index + 1}>
-        <TableCell className="min-w-32 max-w-64 whitespace-normal wrap-anywhere"><span className="font-medium">{flock.name}</span><span className="block text-xs text-muted-foreground">{flock.code}</span></TableCell>
-        <TableCell className="max-w-64 whitespace-normal wrap-anywhere">{barn?.name ?? "—"}</TableCell><TableCell className="text-right tabular-nums">{position ? formatQuantity(position.alive) : "—"}</TableCell>
-        <TableCell className="text-right tabular-nums">{formatQuantity(flock.initialHenHoused)}</TableCell><TableCell className="tabular-nums">{formatDate(flock.placedOn)}</TableCell>
-        <TableCell className="text-right tabular-nums">{formatQuantity(flock.initialAgeDays)} hari</TableCell><TableCell className="min-w-28 max-w-56 whitespace-normal wrap-anywhere">{flock.origin}</TableCell>
-        <TableCell><StatusBadge label={flockPlacementStatus(position?.alive)} tone={position?.alive ? "success" : position ? "neutral" : "warning"} /></TableCell>
-      </DataTableRow>
-    );
+    const number = (data.current - 1) * data.pageSize + index + 1;
+    const cells = [
+      <div key="name"><span className="font-medium">{flock.name}</span><span className="block text-xs text-muted-foreground">{flock.code}</span></div>,
+      barn?.name ?? "—", position ? formatQuantity(position.alive) : "—", formatQuantity(flock.initialHenHoused), formatDate(flock.placedOn),
+      `${formatQuantity(flock.initialAgeDays)} hari`, flock.origin,
+      <StatusBadge key="status" label={flockPlacementStatus(position?.alive)} tone={position?.alive ? "success" : position ? "neutral" : "warning"} />,
+    ];
+    return <DataTableRow key={flock.id} number={number}>
+      {columns.map((column, index) => <DataCell key={column.key} column={column}>{cells[index]}</DataCell>)}
+      <DataCell column={detailsColumn}><RowDetail table={title} number={number}
+        fields={columns.map(({ label }, index) => ({ label, content: cells[index] }))} /></DataCell>
+    </DataTableRow>;
   });
 }
 
@@ -138,25 +152,26 @@ function canCancel(move: View["history"][number]) {
   return !move.reversal && move.kind !== "opening" && move.kind !== "arrival";
 }
 
-function renderMoves(data: View, audit: boolean, admin: boolean) {
-  return data.history.map((move, index) => (
-    <DataTableRow key={move.id} number={(data.current - 1) * data.pageSize + index + 1}>
-      <TableCell className="font-medium tabular-nums">{formatDate(move.day)}</TableCell>
-      <TableCell className="min-w-32 max-w-64 whitespace-normal wrap-anywhere">{move.flock}</TableCell>
-      <TableCell><SemanticIndicator {...statusPresentation(movementPresentation, move.kind)} icon={movementIcons[move.kind]} /></TableCell>
-      <TableCell className="text-right tabular-nums">{formatQuantity(move.count)} ekor</TableCell>
-      <TableCell className="max-w-64 whitespace-normal wrap-anywhere">{move.from ?? "—"}</TableCell>
-      <TableCell className="max-w-64 whitespace-normal wrap-anywhere">{move.to ?? "—"}</TableCell>
-      <TableCell className="min-w-32 max-w-xs whitespace-normal wrap-anywhere">{move.note}</TableCell>
-      {audit && <>
-        <TableCell className="min-w-32 max-w-64 whitespace-normal wrap-anywhere">{move.actor}</TableCell>
-        <TableCell className="tabular-nums">{recorded.format(move.recordedAt)}</TableCell>
-        <TableCell><StatusBadge {...recordStatus(!move.reversal)} />
-          {move.reversalReason && <span className="mt-1 block max-w-48 whitespace-normal wrap-anywhere text-xs text-muted-foreground">{move.reversalReason}</span>}
-        </TableCell>
-        {admin && <TableCell className="w-px text-right">{canCancel(move)
-          ? <RowActions actions={[{ id: "cancel", label: "Batalkan mutasi", icon: "cancel", destructive: true, content: <CancelMovementAction eventId={move.id} /> }]} /> : null}</TableCell>}
-      </>}
-    </DataTableRow>
-  ));
+function renderMoves(data: View, audit: boolean, admin: boolean, columns: DataColumn[], title: string) {
+  return data.history.map((move, index) => {
+    const number = (data.current - 1) * data.pageSize + index + 1;
+    const cells = [
+      formatDate(move.day), move.flock,
+      <SemanticIndicator key="kind" {...statusPresentation(movementPresentation, move.kind)} icon={movementIcons[move.kind]} />,
+      `${formatQuantity(move.count)} ekor`, move.from ?? "—", move.to ?? "—", move.note,
+      ...(audit ? [
+        move.actor, recorded.format(move.recordedAt),
+        <div key="status"><StatusBadge {...recordStatus(!move.reversal)} />
+          {move.reversalReason && <p className="mt-1 max-w-48 whitespace-normal wrap-anywhere text-xs text-muted-foreground">{move.reversalReason}</p>}
+        </div>,
+      ] : []),
+    ];
+    return <DataTableRow key={move.id} number={number}>
+      {columns.map((column, index) => <DataCell key={column.key} column={column}>{cells[index]}</DataCell>)}
+      <DataCell column={detailsColumn}><RowDetail table={title} number={number}
+        fields={columns.map(({ label }, index) => ({ label, content: cells[index] }))} /></DataCell>
+      {audit && admin && <DataCell column={actionColumn}>{canCancel(move)
+        ? <RowActions actions={[{ id: "cancel", label: "Batalkan mutasi", icon: "cancel", destructive: true, content: <CancelMovementAction eventId={move.id} /> }]} /> : null}</DataCell>}
+    </DataTableRow>;
+  });
 }

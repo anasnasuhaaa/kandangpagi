@@ -25,9 +25,21 @@ test("tabs retain only compatible period and entity filters", () => {
 });
 
 test("resetting one ledger scope can leave another applied scope intact", () => {
-  const raw = { cari: "sudah", halaman: "2", koreksi_cari: "menunggu", koreksi_halaman: "3" };
+  const raw = { cari: "sudah", halaman: "2", "koreksi-cari": "menunggu", "koreksi-halaman": "3" };
   const other = preserveLedgerParams(raw);
-  assert.equal(tableHref("/keuangan", { ...other, koreksi_cari: "", tab: "riwayat" }), "/keuangan?cari=sudah&halaman=2&tab=riwayat");
+  assert.equal(tableHref("/keuangan", { ...other, "koreksi-cari": "", tab: "riwayat" }), "/keuangan?cari=sudah&halaman=2&tab=riwayat");
   assert.equal(ledgerQuery({ cari: "   ", halaman: "0", akhir: "invalid" }).search, "");
   assert.equal(ledgerQuery({ halaman: "0" }).page, 1);
+});
+
+test("size and offset parameters remain scoped and allowlisted", () => {
+  const raw = { ukuran: "50", "koreksi-ukuran": "25", "koreksi-halaman": "3", "koreksi-cari": "menunggu" };
+  assert.equal(ledgerQuery(raw).pageSize, 50);
+  assert.equal(ledgerQuery(raw, "koreksi").pageSize, 25);
+  assert.equal(ledgerQuery(raw, "koreksi").page, 3);
+  assert.equal(ledgerQuery(raw, "koreksi").search, "menunggu");
+  assert.deepEqual(preserveLedgerParams(raw, "koreksi"), {
+    "koreksi-cari": "menunggu", "koreksi-halaman": "3", "koreksi-ukuran": "25",
+  });
+  assert.equal(ledgerQuery({ ukuran: "500" }).pageSize, 12);
 });

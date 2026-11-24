@@ -6,7 +6,7 @@ import { z } from "zod";
 import { CorrectionTable } from "@/components/finance/correction-table";
 import { AccountControls, CreateAccountDialog } from "@/components/account/account-controls";
 import { ProfileForms } from "@/components/account/profile-forms";
-import { actionColumn, DataTable, DataTableRow, tableColumn as col } from "@/components/shared/data-table";
+import { actionColumn, DataCell, DataTable, DataTableRow, tableColumn as col } from "@/components/shared/data-table";
 import { EmptyState, MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { ModuleTabs } from "@/components/shared/module-tabs";
 import { PageLinks } from "@/components/shared/page-links";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell } from "@/components/ui/table";
 import { accountAuditLabels } from "@/lib/account-audit-labels";
+import { pageSizeQuery, readPageSize } from "@/lib/domain/table-pagination";
 import { readTableSort, sortParams, type TableSort } from "@/lib/domain/table-sort";
 import { ledgerQuery } from "@/lib/domain/ledger-query";
 import { businessTimeZone } from "@/lib/format";
@@ -59,34 +60,34 @@ async function SettingsContent({ searchParams }: Props) {
       <ModuleTabs tab={tab} tabs={visibleTabs} path={path}
         action={administrator && tab === "akun" ? <CreateAccountDialog /> : undefined}>
         {tab === "profil" && <ProfileForms name={actor.name} email={actor.email} role={actor.role} theme={actor.theme} />}
-        {tab === "akun" && <AccountsContent search={params.cari} page={params.halaman} ownId={actor.id} sort={sort} />}
-        {tab === "audit" && <AuditContent page={params.halaman} sort={sort} />}
+        {tab === "akun" && <AccountsContent search={params.cari} page={params.halaman} size={readPageSize(raw.ukuran)} ownId={actor.id} sort={sort} />}
+        {tab === "audit" && <AuditContent page={params.halaman} size={readPageSize(raw.ukuran, 15)} sort={sort} />}
         {tab === "koreksi" && <CorrectionTable path={path} tab={tab} query={ledgerQuery(raw)} administrator={administrator} />}
       </ModuleTabs>
     </>
   );
 }
 
-async function AccountsContent({ search, page, ownId, sort }: { search: string; page: number; ownId: string; sort?: TableSort }) {
+async function AccountsContent({ search, page, ownId, sort, size }: { search: string; page: number; size: number; ownId: string; sort?: TableSort }) {
   const currentSort = accountColumns.some(({ key }) => key === sort?.column) ? sort : undefined;
-  const { rows, total, pages, current, pageSize } = await listAccounts(await headers(), search, page, undefined, currentSort);
-  const query = { tab: "akun", cari: search };
-  const hasActions = rows.some(({ id }) => id !== ownId);
+  const { rows, total, pages, current, pageSize } = await listAccounts(await headers(), search, page, undefined, currentSort, size);
+  const query = { tab: "akun", cari: search, ukuran: pageSizeQuery(pageSize) };
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3"><MetricCard icon={Users} label={search ? "Hasil pencarian" : "Total akun"} value={total} /></div>
       <DataTable label="Akun pengguna"
-        columns={hasActions ? [...accountColumns, actionColumn] : accountColumns}
+        columns={[...accountColumns, actionColumn]} bounded={rows.length > 15}
         sorting={{ path, query, current: currentSort }}
         toolbar={
           <form key={search} action={path} aria-label="Cari akun" className="flex min-w-0 flex-wrap items-center gap-2">
             <input type="hidden" name="tab" value="akun" />
+            {query.ukuran && <input type="hidden" name="ukuran" value={query.ukuran} />}
             {currentSort && Object.entries(sortParams(currentSort)).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
             <Input name="cari" defaultValue={search} aria-label="Cari nama atau email" placeholder="Cari nama atau email" className="w-full min-w-0 sm:w-48" />
             <Button type="submit" variant="outline" className="min-h-11 sm:min-h-10"><Search aria-hidden="true" />Cari</Button>
           </form>
         }
-        pagination={<PageLinks label="Akun pengguna" current={current} pages={pages} path={path} total={total} query={{ ...query, ...sortParams(currentSort) }} />}
+        pagination={<PageLinks label="Akun pengguna" current={current} pages={pages} path={path} total={total} pageSize={pageSize} query={{ ...query, ...sortParams(currentSort) }} />}
         empty={<EmptyState title="Akun tidak ditemukan" description="Periksa kembali nama atau email yang dicari." />}>
         {rows.length ? rows.map((row, index) => (
           <DataTableRow key={row.id} number={(current - 1) * pageSize + index + 1}>
@@ -94,7 +95,7 @@ async function AccountsContent({ search, page, ownId, sort }: { search: string; 
             <TableCell className="max-w-64 whitespace-normal wrap-anywhere">{row.email}</TableCell>
             <TableCell><StatusBadge label={roleLabels[row.role]} /></TableCell>
             <TableCell><StatusBadge {...statusPresentation(accountPresentation, row.status)} /></TableCell>
-            {hasActions && <TableCell className="w-px text-right">{row.id !== ownId && <AccountControls userId={row.id} name={row.name} role={row.role} status={row.status} />}</TableCell>}
+            <DataCell column={actionColumn}>{row.id !== ownId && <AccountControls userId={row.id} name={row.name} role={row.role} status={row.status} />}</DataCell>
           </DataTableRow>
         )) : undefined}
       </DataTable>
@@ -102,14 +103,14 @@ async function AccountsContent({ search, page, ownId, sort }: { search: string; 
   );
 }
 
-async function AuditContent({ page, sort }: { page: number; sort?: TableSort }) {
+async function AuditContent({ page, sort, size }: { page: number; size: number; sort?: TableSort }) {
   const currentSort = auditColumns.some(({ key }) => key === sort?.column) ? sort : undefined;
-  const { rows, current, pages, total, pageSize } = await listAccountAudit(await headers(), page, undefined, currentSort);
-  const query = { tab: "audit" };
+  const { rows, current, pages, total, pageSize } = await listAccountAudit(await headers(), page, undefined, currentSort, size);
+  const query = { tab: "audit", ukuran: pageSizeQuery(pageSize, 15) };
   return (
     <DataTable label="Riwayat audit akun"
-      columns={auditColumns} sorting={{ path, query, current: currentSort }}
-      pagination={<PageLinks label="Riwayat audit akun" current={current} pages={pages} path={path} total={total} query={{ ...query, ...sortParams(currentSort) }} />}
+      columns={auditColumns} bounded={rows.length > 15} sorting={{ path, query, current: currentSort }}
+      pagination={<PageLinks label="Riwayat audit akun" defaultSize={15} current={current} pages={pages} path={path} total={total} pageSize={pageSize} query={{ ...query, ...sortParams(currentSort) }} />}
       empty={<EmptyState title="Belum ada riwayat akun" description="Aktivitas akun yang tercatat akan muncul di sini." />}>
       {rows.length ? rows.map((row, index) => (
         <DataTableRow key={row.id} number={(current - 1) * pageSize + index + 1}>

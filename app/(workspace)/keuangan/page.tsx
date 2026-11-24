@@ -96,7 +96,7 @@ async function FinanceContent({ searchParams }: Props) {
       </section>
     }>
       <div className="space-y-5">
-        <LedgerTable path={path} tab={tab} query={query} label="Buku kas farm" rows={rows} preserve={tab === "riwayat" ? preserveLedgerParams(raw, "koreksi") : undefined}
+        <LedgerTable path={path} tab={tab} query={query} label="Buku kas farm" rows={rows} actionsAllowed={administrator || data.rows.some(({ attachment }) => Boolean(attachment))} preserve={tab === "riwayat" ? preserveLedgerParams(raw, "koreksi") : undefined}
           columns={[col("date", "Tanggal", "date"), col("direction", "Jenis"), col("category", "Kategori", "wrap"), col("source", "Sumber", "wrap"), col("amount", "Jumlah", "number"), col("note", "Catatan", "wrap"), col("status", "Status"), col("receipt", "Bukti")]}
           choices={Object.entries(cashPresentation).map(([value, { label }]) => ({ value, label }))} />
         {tab === "riwayat" && administrator && <CorrectionTable path={path} tab={tab} query={ledgerQuery(raw, "koreksi", query)} scope="koreksi" preserve={preserveLedgerParams(raw)} administrator />}

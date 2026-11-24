@@ -70,12 +70,12 @@ async function ResellerContent({ searchParams }: Props) {
     <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={<ResellerOverview data={data} period={query} today={today} stockHome={tab === "stok"} />
     }>
       <div className="space-y-4">
-        {tab === "stok" && <LedgerTable path={path} tab={tab} label="Saldo stok per kategori" query={{ ...query, page: 1, sort: ledgerQuery(raw, "saldo").sort }} scope="saldo"
+        {tab === "stok" && <LedgerTable path={path} tab={tab} label="Saldo stok per kategori" query={ledgerQuery(raw, "saldo", query)} scope="saldo"
           preserve={preserveLedgerParams(raw)} showFilters={false}
           columns={[col("stock-category", "Kategori"), col("stock-balance", "Saldo stok", "number")]} choices={choices}
           rows={categories.map((value) => ({ id: value, search: category(value), filter: value, cells: [ledgerBadge(value === "campur" ? { label: category(value), tone: "info" } : statusPresentation(eggPresentation, value)), ledgerCell(data.balances[value], pieces(data.balances[value]))] }))} />}
         <LedgerTable path={path} tab={tab} label={tab === "stok" ? "Pergerakan stok" : tabs.find((item) => item.value === tab)!.label}
-          rows={rows.rows} columns={rows.columns} query={query} choices={choices} preserve={tab === "stok" ? preserveLedgerParams(raw, "saldo") : undefined} />
+          rows={rows.rows} columns={rows.columns} actionsAllowed query={query} choices={choices} preserve={tab === "stok" ? preserveLedgerParams(raw, "saldo") : undefined} />
       </div>
     </ModuleTabs>
   </>;
