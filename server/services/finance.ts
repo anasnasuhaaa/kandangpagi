@@ -1,7 +1,8 @@
-import { and, desc, eq, gte, lt, lte } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { database } from "../../db";
 import { farmCash, farmEvents, transactionReceipts } from "../../db/schema";
+import { dailyCashChart } from "../../lib/domain/dashboard";
 import { cashOpeningSchema, manualCashSchema } from "../../lib/domain/finance-input";
 import { requireRole } from "../auth/permissions";
 import { ServiceError } from "./errors";
@@ -34,29 +35,22 @@ export async function postCash(headers: Headers, raw: unknown, db = database()) 
 
 export async function farmCashSummary(store: Store, period: { from: string; to: string }) {
   const original = alias(farmCash, "cash_original");
-  const movements = await store.select({
-    delta: farmCash.deltaIdr, direction: farmCash.direction, day: farmEvents.businessDate, original: original.direction,
+  const direction = sql`coalesce(${original.direction}, ${farmCash.direction})`;
+  const total = (where?: ReturnType<typeof sql>) => where
+    ? sql`coalesce(sum(${farmCash.deltaIdr}) filter (where ${where}), 0)`.mapWith(BigInt)
+    : sql`coalesce(sum(${farmCash.deltaIdr}), 0)`.mapWith(BigInt);
+  const [summary] = await store.select({
+    balance: total(),
+    starting: total(sql`${farmEvents.businessDate} < ${period.from}`),
+    income: total(sql`${farmEvents.businessDate} >= ${period.from} and ${direction} = 'income'`),
+    outgoing: total(sql`${farmEvents.businessDate} >= ${period.from} and ${direction} = 'expense'`),
+    opening: total(sql`${direction} = 'opening'`),
+    hasOpening: sql<boolean>`coalesce(sum(case when ${direction} <> 'opening' then 0 when ${farmCash.direction} = 'reversal' then -1 else 1 end), 0) > 0`,
+    count: sql`count(*)`.mapWith(Number),
   }).from(farmCash).innerJoin(farmEvents, eq(farmEvents.id, farmCash.id))
     .leftJoin(original, eq(farmCash.reversesId, original.id)).where(lte(farmEvents.businessDate, period.to));
-  let balance = BigInt(0);
-  let income = BigInt(0);
-  let expense = BigInt(0);
-  let opening = BigInt(0);
-  let activeOpenings = 0;
-  let starting = BigInt(0);
-  for (const row of movements) {
-    balance += row.delta;
-    if (row.day < period.from) starting += row.delta;
-    const direction = row.original ?? row.direction;
-    if (direction === "opening") {
-      opening += row.delta;
-      activeOpenings += row.direction === "reversal" ? -1 : 1;
-    }
-    if (row.day < period.from) continue;
-    if (direction === "income") income += row.delta;
-    if (direction === "expense") expense -= row.delta;
-  }
-  return { balance, income, expense, opening, starting, hasOpening: activeOpenings > 0, count: movements.length, net: income - expense };
+  const { outgoing, ...rest } = summary;
+  return { ...rest, expense: -outgoing, net: rest.income + outgoing };
 }
 
 export async function financeView(headers: Headers, period: { from: string; to: string }, db = database()) {
@@ -78,4 +72,20 @@ export async function financeView(headers: Headers, period: { from: string; to: 
 export async function financeSummary(headers: Headers, period: { from: string; to: string }, db = database()) {
   await requireRole(headers, financeReaders, db);
   return farmCashSummary(db, period);
+}
+
+export async function dashboardCash(headers: Headers, period: { from: string; to: string }, db = database()) {
+  await requireRole(headers, financeReaders, db);
+  const [summary, daily] = await Promise.all([
+    farmCashSummary(db, period),
+    db.select({
+      day: farmEvents.businessDate,
+      income: sql`coalesce(sum(${farmCash.deltaIdr}) filter (where ${farmCash.direction} = 'income'), 0)`.mapWith(BigInt),
+      expense: sql`coalesce(-sum(${farmCash.deltaIdr}) filter (where ${farmCash.direction} = 'expense'), 0)`.mapWith(BigInt),
+    }).from(farmCash).innerJoin(farmEvents, eq(farmEvents.id, farmCash.id))
+      .where(and(gte(farmEvents.businessDate, period.from), lte(farmEvents.businessDate, period.to),
+        inArray(farmCash.direction, ["income", "expense"]), isEffective(db)))
+      .groupBy(farmEvents.businessDate),
+  ]);
+  return { ...summary, chart: dailyCashChart(period, daily) };
 }

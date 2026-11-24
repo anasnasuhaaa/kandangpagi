@@ -10,7 +10,7 @@ import { businessDate, shiftBusinessDate } from "../../lib/format";
 import { receiptLimit } from "../../lib/receipts";
 import { correctionView, directCorrection, requestCorrection, reviewCorrection } from "../../server/services/corrections";
 import { buyFeed, createFeedProduct, feedProjection, issueFeed } from "../../server/services/feed";
-import { financeSummary, financeView, openCash, postCash } from "../../server/services/finance";
+import { dashboardCash, financeSummary, financeView, openCash, postCash } from "../../server/services/finance";
 import { changeHealthStatus, createIncident, endQuarantine, executeVaccination, healthView, scheduleVaccination, startQuarantine } from "../../server/services/health";
 import type { ReceiptProvider } from "../../server/services/imagekit";
 import { addMovement, createBarn, createFlock, populationDashboard } from "../../server/services/population";
@@ -88,6 +88,9 @@ test("health, financial origins, corrections and private receipts", async (t) =>
     const reconciled = await financeSummary(owner.headers, period, db);
     assert.equal(reconciled.income, BigInt(70000));
     assert.equal(reconciled.balance, BigInt(245000));
+    await assert.rejects(dashboardCash(abk.headers, period, db), /tidak memiliki akses/);
+    const chart = (await dashboardCash(owner.headers, period, db)).chart;
+    assert.deepEqual(chart.points.map(({ income, expense }) => [income, expense]), [[0, 0], [70000, 25000], [0, 0]]);
     cashId = change.replacementId!;
 
     await issueFeed(abk.headers, { ...record(now), productId, barnId, grams: "25" }, db);

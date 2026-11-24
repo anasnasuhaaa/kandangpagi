@@ -174,3 +174,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 02.** Kisi satu kolom di bawah 350 px dan nominal panjang memenuhi baris pada ponsel. Ringkasan kesehatan tetap terbuka agar kondisi mendesak terlihat.
 
 - **Tahap 03.** Pencarian memakai submit eksplisit. Tab hanya membawa parameter yang kompatibel. Snapshot mengubah tanggal akhir dan memakai panjang periode bawaan untuk ringkasan terkait.
+
+- **Tahap 04.** Arus kas grafik mengelompokkan transaksi efektif di SQL. Nominal di luar rentang integer aman tampil eksak melalui tabel. CLI registry gagal karena koneksi, sehingga primitif Chart diambil dari sumber resmi shadcn Base UI.
