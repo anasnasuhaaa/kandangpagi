@@ -6,7 +6,7 @@
 - Use the supplied logo from `public/logo.png` in the application. The sidebar mark and wordmark use `sidebar-primary` in both themes. Use the App Router icon files for the browser tab and Apple touch icon.
 - Client-requested primary **red**; proposed token `#DC2626` with hover `#B91C1C`, pale red for subtle selected states. Preserve flexibility if the client later provides official brand colors.
 - **Poppins** via `next/font/google`, applied consistently to body, forms, dialogs, tables, navigation, charts and PDF UI where applicable.
-- Both **Light** and **Dark** themes with per-user preference (local temporary preference acceptable pre-auth; account-saved preference when authenticated). Ensure no hydration flash in final app. Contrast must remain accessible.
+- Offer **Terang**, **Gelap** and **Sistem**. Persist the authenticated choice on the profile and apply it on sign-in. Sistem follows changes in the device color scheme.
 - Use red for primary actions/active nav; success/warning/error use distinct semantic tokens. Not every status/chart should become red.
 - A clean, modern operations dashboard: compact but readable, moderate radius/space, subtle surfaces and deliberate chart color use. No flat page of raw HTML primitives.
 
@@ -34,12 +34,17 @@ Permission-hide inaccessible modules and protect routes server-side. Within each
 
 ## Data module visual hierarchy
 
-1. Header: title, description, active period/filter summary, contextual action.
-2. Live summary/KPI cards with values, units and as-of date; show **loading**, **no data**, **incomplete** distinctly.
-3. A chart or lightweight context if genuinely useful for decisions.
-4. Tabs for relevant subworkflows.
-5. Shared DataTable with search and filters where applicable, sortable data headers, row numbers, pagination, empty and loading states, and permission-aware row actions.
-6. Transaction details via dialog/sheet for inspection, auditing, correction requests, and approval if authorized.
+1. Keep the module header compact and align its icon with the title.
+2. Show the selected mode and its action near the top on mobile. Keep urgent context visible and allow secondary metrics to collapse under Ringkasan. Use two metric columns when labels fit and give long mobile currency values a full row.
+3. Place the search and filter toolbar above the data. Show the applied WIB dates and removable filters. Use the same Calendar inside a desktop Popover or mobile Sheet. Apply a draft explicitly and retain compatible period and scope when switching modes.
+4. Show the shared table with pagination and permissions. Keep a small pending indicator on the affected region while a navigation updates the last applied content.
+
+## Dashboard and operational recording
+
+- Put quick actions and current coverage first for operators. Use existing permission-checked forms with a one-use navigation intent. Show coverage for the current WIB business date independently of the historical range.
+- Explain where daily counts are complete. Show zero when an observation records zero and use an em dash for unavailable measurements. Retain HDP, HHP and FCR definitions and the whole-farm restriction for cash.
+- Use real daily observations with named chart series, readable axes in both themes and an accessible data table. Omit lines across missing records. Show an exact currency table if a value exceeds the safe range for a chart.
+- Use the topbar attention panel for effective vaccination, sorting and Administrator correction conditions. Its count represents actionable categories. Resellers use their own scoped overview.
 
 ## Shared tables and actions
 
@@ -47,17 +52,17 @@ Permission-hide inaccessible modules and protect routes server-side. Within each
 - Filter the authorized result, sort typed values, then paginate. Use allowlisted Drizzle ordering for database-paginated accounts, account audit, and population history. Sort the existing dated flock snapshot before slicing. Use TanStack Table for report sections within the existing report limit. Keep browser sorting independent of the PDF order.
 - Use `urut` and `arah` for URL sort state. Clicking a header cycles through ascending, descending, and the default order. Reset pagination on sort or filter changes. When a page has two tables with independent controls, use scoped query keys to preserve the other table's settings.
 - Sort monetary amounts as bigint and weights in grams. Compare labels with Indonesian collation. Use nulls last and stable ties. Group incompatible dimensions by unit before comparing their quantities. Choose a clear primary key for composite columns.
-- Use the shared `RowActions` ellipsis menu for supported row operations. Place it on the right and render it only when that row has an authorized action. Menu actions open the existing dialog or sheet after menu dismissal and return focus to the trigger. Use destructive styling for actual suspension, reversal and cancellation.
+- Keep the authorized action column stable across pages and put it at the right of the table scroll region. Render an ellipsis only on rows with authorized actions. Read-only Detail sheets expose the same displayed fields, including any columns hidden by the column picker. Keep essential identity and the active sort column visible.
 - Use `StatusBadge` for lifecycle, eligibility or category and `SemanticIndicator` for directions and movement types. Green indicates success, amber pending or attention, red rejected or overdue, blue scheduled or informational, purple adjustments and revisions, and gray inactive, archived or opening balances. The indicator always includes a readable label. Colors for egg categories distinguish ungraded, brown, white and defective eggs.
 - Keep `MetricCard` neutral. Use a compact Lucide icon and a semantic tone for the icon when the underlying data warrants it. Keep values tabular and retain the distinction between zero and missing observations.
 
 ## Forms
 
-- Use React Hook Form + Zod and the correct Base UI shadcn field/label/error composition; validate server-side too.
+- Use Zod on both client and server with the shared Base UI field, label and error composition. Focus the first invalid field and retain form input if a save fails.
 - Date input must be usable on both mobile and desktop, with Jakarta-local date clearly displayed; do not rely only on raw browser date/time picker if UX degrades.
 - Currency field displays `Rp`, accepts valid locale-friendly input, normalizes safely to exact IDR; quantities show kg/butir with explicit precision and conversion rules.
 - Derived numbers (price/kg, mix totals, egg sale total) shown read-only and recalculated on server before commit.
-- Desktop Dialog for shorter create/edit flows; mobile Sheet/Drawer/full-screen form where appropriate. Multi-step complex forms may use a dedicated page.
+- Use a desktop Dialog or mobile Sheet with a scrollable form body and persistent Batal and submit actions. Protect edited forms on dismissal and while saving. Use a searchable Combobox for long reference lists and Select for short enumerations.
 - Display stock availability, constraints and consequences before transaction submission; sensible confirmation for cancellation, approval or stock impact.
 - Preserve input after server-side errors and show field and form-level messages.
 
@@ -66,7 +71,7 @@ Permission-hide inaccessible modules and protect routes server-side. Within each
 - Test at 320, 360, 375, 390, 430, 768, 1024, 1280 and 1440 px, including long Indonesian words, charts and error states.
 - Keep horizontal scrolling within each table’s single keyboard-focusable scroll region. Allow meaningful long descriptions to wrap and keep amounts right-aligned.
 - Buttons must be tappable; modals must fit viewport and scroll internally; keyboard focus remains visible and trapped when appropriate.
-- Keep the mobile sidebar and place the compact module selector beside the active action. Desktop retains tabs and the overview above the controls. Keep pagination and form actions within the viewport.
+- Keep the mobile sidebar and place the compact module selector next to the active action. Keep pagination and form actions within the viewport. Show 12, 25 and 50 as supported table sizes, with 15 retained as the default for reports and audit.
 - Skeleton loading for meaningful network fetches; avoid flashing `Menghubungkan...` or a fake live status for fast requests.
 
 ## Indonesian copy guidance
@@ -79,3 +84,7 @@ Permission-hide inaccessible modules and protect routes server-side. Within each
 ## Review checklist
 
 Use visible UI review for desktop/mobile. Verify form errors, menu tab actions, empty data, cross-role navigation, light/dark contrast, Poppins loading, toast timing, and page-level scroll. Correct major design regressions before stage commit.
+
+## Reports
+
+Show the applied family, WIB dates and scope beside Unduh PDF. Keep the scope fixed until filters are applied. Link to sections with unique anchors and preserve report notes. Browser table sorting, visibility and pagination leave the PDF dataset and ordering intact.

@@ -10,6 +10,7 @@
 - The refinement follow-up verifies the branded sidebar, browser icons, table pagination and the remaining local presentation changes. See the follow-up in the same report.
 - Last completed pre-refinement stage: **10 — Feed navigation and workflows**.
 - All nine core modules are implemented and verified locally.
+- Operational UX enhancement stages 01–14 are complete. See the [verification report](reports/OPERATIONAL_UX_ENHANCEMENT_REPORT.md).
 - Manual release instructions are in the [release runbook](../RELEASE_RUNBOOK.md).
 - Git policy: local stage commits only; **NEVER PUSH**.
 
@@ -76,3 +77,4 @@
 | 11 Umpan balik navigasi | Selesai | [Laporan](reports/operational/STAGE_11_REPORT.md) |
 | 12 Navigasi, tema, dan laporan | Selesai | [Laporan](reports/operational/STAGE_12_REPORT.md) |
 | 13 Audit responsif dan aksesibilitas | Selesai | [Laporan](reports/operational/STAGE_13_REPORT.md) |
+| 14 Verifikasi akhir | Selesai | [Laporan](reports/operational/STAGE_14_REPORT.md) |

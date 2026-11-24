@@ -23,9 +23,9 @@ kandang-pagi/
 ├── AGENTS.md
 ├── Dockerfile
 ├── MASTER_PROMPT.md
+├── Operational UX & Dashboard Enhancement.md
 ├── PROJECT_STRUCTURE.md
 ├── README.md
-├── REFINE_UIUX.md
 ├── app/
 │   ├── (workspace)/
 │   │   ├── dashboard/
@@ -89,10 +89,12 @@ kandang-pagi/
 │   ├── progress/
 │   │   ├── DECISIONS.md
 │   │   ├── HANDOFF_TEMPLATE.md
+│   │   ├── OPERATIONAL_UX_AUDIT.md
 │   │   ├── PROJECT_STATE.md
 │   │   ├── STAGE_REPORT_TEMPLATE.md
 │   │   ├── UI_UX_REFINEMENT_AUDIT.md
 │   │   └── reports/
+│   │       ├── OPERATIONAL_UX_ENHANCEMENT_REPORT.md
 │   │       ├── STAGE_01_REPORT.md
 │   │       ├── STAGE_02_REPORT.md
 │   │       ├── STAGE_03_REPORT.md
@@ -103,7 +105,22 @@ kandang-pagi/
 │   │       ├── STAGE_08_REPORT.md
 │   │       ├── STAGE_09_REPORT.md
 │   │       ├── STAGE_10_REPORT.md
-│   │       └── UI_UX_REFINEMENT_REPORT.md
+│   │       ├── UI_UX_REFINEMENT_REPORT.md
+│   │       └── operational/
+│   │           ├── STAGE_01_REPORT.md
+│   │           ├── STAGE_02_REPORT.md
+│   │           ├── STAGE_03_REPORT.md
+│   │           ├── STAGE_04_REPORT.md
+│   │           ├── STAGE_05_REPORT.md
+│   │           ├── STAGE_06_REPORT.md
+│   │           ├── STAGE_07_REPORT.md
+│   │           ├── STAGE_08_REPORT.md
+│   │           ├── STAGE_09_REPORT.md
+│   │           ├── STAGE_10_REPORT.md
+│   │           ├── STAGE_11_REPORT.md
+│   │           ├── STAGE_12_REPORT.md
+│   │           ├── STAGE_13_REPORT.md
+│   │           └── STAGE_14_REPORT.md
 │   └── prompts/
 │       ├── 01-foundation.md
 │       ├── 02-database-and-auth.md
@@ -120,6 +137,9 @@ kandang-pagi/
 │   │   ├── link-form.tsx
 │   │   ├── login-form.tsx
 │   │   └── profile-forms.tsx
+│   ├── dashboard/
+│   │   ├── daily-recording.tsx
+│   │   └── overview.tsx
 │   ├── finance/
 │   │   ├── cash-forms.tsx
 │   │   ├── correction-forms.tsx
@@ -134,6 +154,7 @@ kandang-pagi/
 │   │   └── ledger-table.tsx
 │   ├── layout/
 │   │   ├── app-shell.tsx
+│   │   ├── attention.tsx
 │   │   └── providers.tsx
 │   ├── population/
 │   │   ├── filters.tsx
@@ -142,17 +163,30 @@ kandang-pagi/
 │   │   ├── report-filters.tsx
 │   │   └── report-table.tsx
 │   ├── reseller/
-│   │   └── entry-forms.tsx
+│   │   ├── entry-forms.tsx
+│   │   └── overview.tsx
 │   ├── shared/
+│   │   ├── business-date.tsx
+│   │   ├── chart-card.tsx
+│   │   ├── chart-disclosure.tsx
+│   │   ├── chart-plot.tsx
+│   │   ├── column-visibility.tsx
 │   │   ├── data-table.tsx
 │   │   ├── date-field.tsx
+│   │   ├── filter-toolbar.tsx
 │   │   ├── form-dialog.tsx
 │   │   ├── form-fields.tsx
+│   │   ├── form-focus.ts
 │   │   ├── module-tabs.tsx
 │   │   ├── module.tsx
+│   │   ├── navigation-feedback.tsx
 │   │   ├── page-links.tsx
+│   │   ├── quick-recording.tsx
+│   │   ├── recording-intent.tsx
 │   │   ├── row-actions.tsx
+│   │   ├── row-detail.tsx
 │   │   ├── status-badge.tsx
+│   │   ├── trend-chart.tsx
 │   │   └── use-validated-form.ts
 │   └── ui/
 │       ├── alert-dialog.tsx
@@ -161,10 +195,13 @@ kandang-pagi/
 │       ├── button.tsx
 │       ├── calendar.tsx
 │       ├── card.tsx
+│       ├── chart.tsx
 │       ├── checkbox.tsx
+│       ├── combobox.tsx
 │       ├── dialog.tsx
 │       ├── dropdown-menu.tsx
 │       ├── field.tsx
+│       ├── input-group.tsx
 │       ├── input.tsx
 │       ├── label.tsx
 │       ├── pagination.tsx
@@ -205,6 +242,9 @@ kandang-pagi/
 │   ├── account-audit-labels.ts
 │   ├── account-validation.ts
 │   ├── domain/
+│   │   ├── dashboard-role.ts
+│   │   ├── dashboard.ts
+│   │   ├── filter-query.ts
 │   │   ├── finance-input.ts
 │   │   ├── health-input.ts
 │   │   ├── inventory.ts
@@ -212,8 +252,10 @@ kandang-pagi/
 │   │   ├── livestock.ts
 │   │   ├── population-input.ts
 │   │   ├── production-input.ts
+│   │   ├── recording-intent.ts
 │   │   ├── report.ts
 │   │   ├── reseller.ts
+│   │   ├── table-pagination.ts
 │   │   └── table-sort.ts
 │   ├── format.ts
 │   ├── navigation.ts
@@ -248,6 +290,7 @@ kandang-pagi/
 │   │   ├── permissions.ts
 │   │   └── workspace.ts
 │   └── services/
+│       ├── attention.ts
 │       ├── corrections.ts
 │       ├── eggs.ts
 │       ├── errors.ts
@@ -257,6 +300,7 @@ kandang-pagi/
 │       ├── health.ts
 │       ├── imagekit.ts
 │       ├── inventory-actions.ts
+│       ├── operations.ts
 │       ├── population.ts
 │       ├── production-summary.ts
 │       ├── receipts.ts
@@ -280,6 +324,8 @@ kandang-pagi/
 │   │   ├── reseller-reports.test.ts
 │   │   └── test-database.ts
 │   └── unit/
+│       ├── dashboard.test.ts
+│       ├── filter-query.test.ts
 │       ├── inventory.test.ts
 │       ├── livestock.test.ts
 │       ├── reseller.test.ts

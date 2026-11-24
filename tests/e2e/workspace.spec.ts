@@ -918,7 +918,8 @@ test("all module table variants render their shared header and stay within the v
     await expect(tables.first()).toBeVisible();
     for (const table of await tables.all()) {
       await expect(table.getByRole("columnheader").first()).toHaveText("#");
-      const dataHeaders = table.locator("th[data-column]:not([data-column=actions])");
+      const dataHeaders = table.locator("th[data-column]:not([data-column=actions], [data-column=details])");
+      await expect(table.locator("th[data-column=details] button")).toHaveCount(0);
       expect(await dataHeaders.count()).toBeGreaterThan(0);
       await expect(dataHeaders.locator('[aria-label^="Urutkan naik"]')).toHaveCount(await dataHeaders.count());
     }

@@ -194,3 +194,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 12.** Tema Sistem memakai kolom profil yang sudah mendukung nilainya. Filter laporan tetap menerima tanggal opsional. Pengujian pertama menemukan URL font lokal yang tidak dapat dibaca Chromium. Build ulang dengan cermin HTTP loopback untuk 12 berkas Poppins WOFF2 memperbaikinya, tanpa perubahan pada konfigurasi font proyek.
 
 - **Tahap 13.** Uji sentuh memakai emulasi Chromium. Footer diuji pada viewport 320 × 520. Keyboard virtual fisik tidak tersedia. Hasil panen yang sudah tercatat tetap dihitung pada KPI parsial, dengan hari lengkap tetap ditandai untuk grafik dan rasio.
+
+- **Tahap 14.** Verifikasi memakai basis data loopback terpisah untuk integrasi dan browser, serta cermin Poppins WOFF2 sementara untuk build. Uji lintas tabel memeriksa kolom data yang dapat diurutkan dan kolom Detail yang khusus membuka rincian.
