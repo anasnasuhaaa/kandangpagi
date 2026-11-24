@@ -74,3 +74,4 @@
 | 09 Panel perhatian | Selesai | [Laporan](reports/operational/STAGE_09_REPORT.md) |
 | 10 Tabel dan paginasi | Selesai | [Laporan](reports/operational/STAGE_10_REPORT.md) |
 | 11 Umpan balik navigasi | Selesai | [Laporan](reports/operational/STAGE_11_REPORT.md) |
+| 12 Navigasi, tema, dan laporan | Selesai | [Laporan](reports/operational/STAGE_12_REPORT.md) |

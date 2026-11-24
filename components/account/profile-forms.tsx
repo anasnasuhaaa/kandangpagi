@@ -7,16 +7,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { changePasswordSchema, profileSchema } from "@/lib/account-validation";
-import { roleLabels, type Role, type Theme } from "@/lib/roles";
+import { roleLabels, themeLabels, type Role, type Theme } from "@/lib/roles";
 import { changePasswordAction, saveProfileAction } from "@/server/auth/actions";
 import { ChoiceField, FormError, PasswordField, TextField } from "@/components/shared/form-fields";
 import { useValidatedForm } from "@/components/shared/use-validated-form";
 
-const themeChoices = [
-  { value: "system", label: "Ikuti perangkat" },
-  { value: "light", label: "Terang" },
-  { value: "dark", label: "Gelap" },
-];
+const themeChoices = Object.entries(themeLabels).map(([value, label]) => ({ value, label }));
 
 export function ProfileForms({ name, email, role, theme }: { name: string; email: string; role: Role; theme: Theme }) {
   const router = useRouter();

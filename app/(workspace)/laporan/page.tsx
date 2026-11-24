@@ -6,9 +6,9 @@ import { Suspense } from "react";
 import { ReportFilters } from "@/components/reports/report-filters";
 import { ReportTable } from "@/components/reports/report-table";
 import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { reportQuerySchema } from "@/lib/domain/report";
+import { reportQuerySchema, reportSectionAnchor } from "@/lib/domain/report";
 import { businessTimeZone, formatDate } from "@/lib/format";
 import { requireModule } from "@/server/auth/workspace";
 import { ServiceError } from "@/server/services/errors";
@@ -50,18 +50,34 @@ async function ReportsContent({ searchParams }: Props) {
   }
   const download = `/api/laporan/pdf?${query}`;
   return <>
-    <ModuleHeader title="Laporan" description="Tinjau ringkasan historis dan unduh rincian dengan cakupan yang sama." icon={ChartNoAxesCombined}
-      action={<Link href={download} prefetch={false} className={buttonVariants({ variant: "outline", size: "lg", className: "min-h-10" })}><Download aria-hidden="true" /> Unduh PDF</Link>} />
-    <Card><CardContent>
+    <ModuleHeader title="Laporan" icon={ChartNoAxesCombined} />
+    <Card size="sm"><CardContent>
       <ReportFilters key={query.toString()} selected={{ ...selected, jenis: report.family }} options={options} from={report.from} to={report.to} />
     </CardContent></Card>
-    <section aria-label="Cakupan laporan" className="space-y-1">
-      <h2 className="text-lg font-semibold">{report.title}</h2>
-      <p className="text-sm text-muted-foreground">{formatDate(report.from)} – {formatDate(report.to)} · Dibuat {formatter.format(report.generatedAt)} WIB</p>
-    </section>
+    <Card size="sm">
+      <CardHeader><CardTitle><h2 className="text-base">{report.title}</h2></CardTitle>
+        <p className="text-sm text-muted-foreground">{formatDate(report.from)} – {formatDate(report.to)} WIB</p>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-2">
+          <ul aria-label="Cakupan laporan dan PDF" className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {report.criteria.map((criterion) => <li key={criterion} className="wrap-anywhere">{criterion}</li>)}
+          </ul>
+          <p className="text-xs text-muted-foreground">Dibuat {formatter.format(report.generatedAt)} WIB</p>
+        </div>
+        <Link href={download} prefetch={false} className={buttonVariants({ variant: "outline", size: "lg", className: "min-h-11" })}>
+          <Download aria-hidden="true" /> Unduh PDF
+        </Link>
+      </CardContent>
+    </Card>
     <section className={`${metricGrid} xl:grid-cols-3`} aria-label="Ringkasan laporan">
       {report.metrics.map(({ label, value, detail }) => <MetricCard key={label} icon={metricIcons[label] ?? ChartNoAxesCombined} label={label} wide={value.startsWith("Rp")} value={value} detail={detail} />)}
     </section>
+    {report.sections.length > 1 && <nav className="flex flex-wrap gap-2" aria-label="Bagian laporan">
+      {report.sections.map(({ title }) => <a key={title} href={`#${reportSectionAnchor(title)}`} className={buttonVariants({
+        variant: "outline", size: "sm", className: "min-h-11 min-w-0 max-w-full whitespace-normal text-left sm:min-h-9",
+      })}>{title}</a>)}
+    </nav>}
     {report.sections.map((section) => <ReportTable key={`${query}:${section.title}`} section={section} />)}
     <Card><CardContent>
       <h2 className="mb-2 font-semibold">Catatan laporan</h2>

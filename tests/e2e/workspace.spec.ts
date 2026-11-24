@@ -28,6 +28,16 @@ async function signIn(page: Page, email = adminEmail, password = adminPassword, 
   await expect(page.getByRole("heading", { name: destination === "/reseller" ? "Reseller" : "Dashboard", exact: true })).toBeVisible();
 }
 
+async function selectTheme(page: Page, label: "Terang" | "Gelap" | "Sistem") {
+  await page.getByRole("button", { name: "Tema tampilan" }).click();
+  await page.getByRole("menuitemradio", { name: label, exact: true }).click();
+}
+
+async function openFilters(page: Page) {
+  await page.getByRole("button", { name: /^Filter( \(\d+\))?$/ }).click();
+  return page.getByRole("form", { name: "Filter catatan" });
+}
+
 async function openModuleTab(page: Page, label: string) {
   const mobile = page.getByRole("combobox", { name: "Bagian modul" });
   if ((page.viewportSize()?.width ?? 1440) < 768) {
@@ -167,12 +177,20 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440]) {
       expect(overflow, url).toBe(false);
     }
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+    await selectTheme(page, "Gelap");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+    await selectTheme(page, "Sistem");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
+    if (width === 320) {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await page.reload();
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await page.emulateMedia({ colorScheme: "light" });
+      await expect(page.locator("html")).not.toHaveClass(/dark/);
+    }
   });
 }
 
@@ -189,7 +207,7 @@ test("aksesibilitas warna dan struktur di tema terang dan gelap", async ({ page 
       return engine.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
     });
     expect(results.violations, theme).toEqual([]);
-    await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+    await selectTheme(page, theme === "light" ? "Gelap" : "Sistem");
   }
 });
 
@@ -695,7 +713,7 @@ for (const { timezoneId, width, colorScheme } of [
       await expect(add).toBeVisible();
       const html = page.locator("html");
       if (!(await html.evaluate((element, theme) => element.classList.contains(theme), colorScheme))) {
-        await page.getByRole("button", { name: "Ganti tema terang atau gelap" }).click();
+        await selectTheme(page, colorScheme === "light" ? "Terang" : "Gelap");
       }
       await expect(html).toContainClass(colorScheme);
       await add.click();
@@ -746,38 +764,41 @@ for (const { timezoneId, width, colorScheme } of [
         .getByRole("cell", { name: formatDate(yesterday), exact: true })).toBeVisible();
 
       await page.goto("/laporan?jenis=keuangan");
-      const start = page.getByRole("button", { name: /^Mulai \(WIB\)/ });
-      const end = page.getByRole("button", { name: /^Akhir \(WIB\)/ });
+      await openFilters(page);
+      const start = page.getByRole("button", { name: /^Tanggal mulai \(WIB\)/ });
+      const end = page.getByRole("button", { name: /^Tanggal akhir \(WIB\)/ });
       const initialStart = shiftBusinessDate(today, -29);
       const from = shiftBusinessDate(initialStart, 1);
-      await expect(start).toHaveAccessibleName(`Mulai (WIB) ${formatDate(initialStart)}`);
-      await expect(end).toHaveAccessibleName(`Akhir (WIB) ${formatDate(today)}`);
+      await expect(start).toHaveAccessibleName(`Tanggal mulai (WIB) ${formatDate(initialStart)}`);
+      await expect(end).toHaveAccessibleName(`Tanggal akhir (WIB) ${formatDate(today)}`);
       await start.press("Enter");
-      await expect(calendarDay(page.getByRole("dialog", { name: "Kalender Mulai (WIB)" }), initialStart)).toBeFocused();
+      await expect(calendarDay(page.getByRole("dialog", { name: "Kalender Tanggal mulai (WIB)" }), initialStart)).toBeFocused();
       await page.keyboard.press("ArrowRight");
       await page.keyboard.press("Enter");
       await end.press("Enter");
-      await expect(calendarDay(page.getByRole("dialog", { name: "Kalender Akhir (WIB)" }), today)).toBeFocused();
+      await expect(calendarDay(page.getByRole("dialog", { name: "Kalender Tanggal akhir (WIB)" }), today)).toBeFocused();
       await page.keyboard.press("ArrowLeft");
       await page.keyboard.press("Enter");
       const apply = page.getByRole("button", { name: "Terapkan filter" });
       await apply.click();
       await expect(page).toHaveURL(({ searchParams }) => searchParams.get("mulai") === from && searchParams.get("akhir") === yesterday);
       await expect(page.getByRole("link", { name: "Unduh PDF" })).toHaveAttribute("href", new RegExp(`mulai=${from}&akhir=${yesterday}`));
+      await openFilters(page);
       await start.click();
-      await page.getByRole("dialog", { name: "Kalender Mulai (WIB)" }).getByRole("button", { name: "Kosongkan tanggal" }).click();
-      await expect(start).toHaveAccessibleName("Mulai (WIB) Pilih tanggal");
+      await page.getByRole("dialog", { name: "Kalender Tanggal mulai (WIB)" }).getByRole("button", { name: "Kosongkan tanggal" }).click();
+      await expect(start).toHaveAccessibleName("Tanggal mulai (WIB) Pilih tanggal");
       await apply.click();
       await expect(page).toHaveURL(({ searchParams }) => !searchParams.has("mulai") && searchParams.get("akhir") === yesterday);
-      await expect(start).toHaveAccessibleName(`Mulai (WIB) ${formatDate(shiftBusinessDate(yesterday, -29))}`);
+      await openFilters(page);
+      await expect(start).toHaveAccessibleName(`Tanggal mulai (WIB) ${formatDate(shiftBusinessDate(yesterday, -29))}`);
 
       for (const { path, tab, label } of [
-        { path: "/keuangan", tab: "pemasukan", label: "Hingga tanggal (WIB)" },
+        { path: "/keuangan", tab: "pemasukan", label: "Tanggal akhir (WIB)" },
         { path: "/dashboard", tab: null, label: "Tanggal akhir (WIB)" },
         { path: "/populasi", tab: "mutasi", label: "Tanggal akhir (WIB)" },
       ]) {
         await page.goto(tab ? `${path}?tab=${tab}` : path);
-        const filters = page.getByRole("form", { name: "Filter catatan" });
+        const filters = await openFilters(page);
         await filters.getByRole("button", { name: `${label} ${formatDate(today)}`, exact: true }).click();
         await calendarDay(page.getByRole("dialog", { name: `Kalender ${label}` }), yesterday).click();
         await filters.getByRole("button", { name: "Terapkan filter" }).click();

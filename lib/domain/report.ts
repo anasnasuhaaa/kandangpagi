@@ -97,7 +97,13 @@ export type ReportData = {
   notes: string[];
 };
 
+export const reportDefaultDays = 30;
+
+export function reportSectionAnchor(title: string) {
+  return `bagian-${title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}`;
+}
+
 export function reportPeriod(input: ReportInput, today = businessDate()) {
   const to = input.akhir ?? today;
-  return { from: input.mulai ?? shiftBusinessDate(to, -29), to };
+  return { from: input.mulai ?? shiftBusinessDate(to, 1 - reportDefaultDays), to };
 }

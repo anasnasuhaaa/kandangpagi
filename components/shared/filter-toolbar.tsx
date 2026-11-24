@@ -6,7 +6,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { datePresets, filterPeriodValid, presetPeriod } from "@/lib/domain/filter-query";
-import { formatDate } from "@/lib/format";
+import { formatDate, shiftBusinessDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -17,7 +17,7 @@ import { ChoiceField, FormError } from "./form-fields";
 
 type Values = Record<string, string>;
 export type FilterChoice = { name: string; label: string; choices: readonly { value: string; label: string }[] };
-type Period = { from: string; to: string; today: string; defaultFrom: string; defaultTo: string; snapshot?: boolean };
+type Period = { from: string; to: string; today: string; defaultFrom: string; defaultTo: string; snapshot?: boolean; optionalDays?: number };
 const searchSchema = z.string().trim().max(100, "Gunakan maksimal 100 karakter.");
 
 export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fields, href, normalize = (values) => values }: {
@@ -71,8 +71,12 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
 
   function submitFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (period && !filterPeriodValid(period.snapshot ? draft.akhir : draft.mulai, draft.akhir, period.today)) {
-      return setFilterError(period.snapshot ? "Pilih tanggal sampai hari ini." : "Pilih rentang berurutan, maksimal 90 hari sampai hari ini.");
+    if (period) {
+      const end = draft.akhir || (period.optionalDays ? period.today : "");
+      const start = period.snapshot ? end : draft.mulai || (period.optionalDays && end ? shiftBusinessDate(end, 1 - period.optionalDays) : "");
+      if (!filterPeriodValid(start, end, period.today)) {
+        return setFilterError(period.snapshot ? "Pilih tanggal sampai hari ini." : "Pilih rentang berurutan, maksimal 90 hari sampai hari ini.");
+      }
     }
     apply(draft);
     changeOpen(false);

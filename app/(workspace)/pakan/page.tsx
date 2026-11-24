@@ -1,6 +1,7 @@
 import { RecordingIntentScope } from "@/components/shared/recording-intent";
 import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
+import { BusinessDateValue } from "@/components/shared/business-date";
 import { tableColumn as col } from "@/components/shared/data-table";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -121,7 +122,7 @@ function ActivitySection({ data, query, role, forms, kind, intent }: SectionProp
       id: event.id,
       filter: event.moves.map(({ productId }) => productId).join(","),
       search: [formatDate(event.day), activity.label, product, detail, event.note].join(" "),
-      cells: [ledgerCell(event.day, formatDate(event.day)), ledgerCell(activity.label, <SemanticIndicator label={activity.label} icon={activity.icon} tone={activity.tone} />), product, ledgerCell(grams, mass(grams)),
+      cells: [ledgerCell(event.day, <BusinessDateValue day={event.day} />), ledgerCell(activity.label, <SemanticIndicator label={activity.label} icon={activity.icon} tone={activity.tone} />), product, ledgerCell(grams, mass(grams)),
         ledgerCell(detail === "—" ? event.note || null : detail, <div><span>{detail}</span>{event.note && <p className="text-sm text-muted-foreground">{event.note}</p>}</div>),
         ...(role === "abk" ? [] : [ledgerCell(total ?? (event.mix ? event.cost : undefined), cost)]),
         ledgerBadge(recordStatus(!event.reversed))],
@@ -252,7 +253,7 @@ function closingHistory(data: View, from: string) {
     const returned = -movements.filter(({ kind }) => kind === "return").reduce((sum, move) => sum + move.grams, 0);
     return {
       id: `${row.day}:${row.barnId}:${row.productId}`, filter: row.productId, search: `${formatDate(row.day)} ${product} ${barn}`,
-      cells: [ledgerCell(row.day, formatDate(row.day)), product, barn, ledgerCell(row.closing, row.closing === null ? <StatusBadge tone="warning" label="Belum diukur" /> : mass(row.closing)),
+      cells: [ledgerCell(row.day, <BusinessDateValue day={row.day} />), product, barn, ledgerCell(row.closing, row.closing === null ? <StatusBadge tone="warning" label="Belum diukur" /> : mass(row.closing)),
         ledgerCell(wasted, mass(wasted)), ledgerCell(returned, mass(returned)),
         ledgerCell(row.stale ? null : row.consumed, row.stale ? <StatusBadge tone="warning" label="Perlu verifikasi ulang" /> : row.consumed === null ? "Data belum lengkap" : mass(row.consumed))],
     };
@@ -268,7 +269,7 @@ function adjustmentHistory(data: View) {
     const type = event.kind === "feed_opening" ? "Saldo awal" : "Penyesuaian";
     return {
       id: event.id, filter: move?.productId, search: `${formatDate(event.day)} ${product} ${location} ${type} ${event.note}`,
-      cells: [ledgerCell(event.day, formatDate(event.day)), ledgerBadge({ label: type, tone: event.kind === "feed_opening" ? "neutral" : "adjustment" }), product, location, ledgerCell(move?.grams, move ? mass(move.grams) : "—"), ledgerCell(event.note || null, event.note || "—"),
+      cells: [ledgerCell(event.day, <BusinessDateValue day={event.day} />), ledgerBadge({ label: type, tone: event.kind === "feed_opening" ? "neutral" : "adjustment" }), product, location, ledgerCell(move?.grams, move ? mass(move.grams) : "—"), ledgerCell(event.note || null, event.note || "—"),
         ledgerBadge(recordStatus(!event.reversed))],
     };
   });

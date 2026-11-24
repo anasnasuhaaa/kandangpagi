@@ -3,19 +3,19 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useId, useState } from "react";
-import { Boxes, ChevronDown, Moon, Sun, UserRound } from "lucide-react";
+import { Suspense, useEffect, useId, useState } from "react";
+import { Boxes, ChevronDown, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { roleLabels, type Theme } from "@/lib/roles";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { roleLabels, themeLabels, type Theme } from "@/lib/roles";
 import { saveThemeAction } from "@/server/auth/actions";
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   SidebarProvider, SidebarTrigger, useSidebar,
@@ -65,6 +65,11 @@ function Navigation({ user }: { user?: WorkspaceUser }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const visible = user ? modules.filter((module) => canViewModule(user.role, module)) : modules;
+  const supporting = visible.filter(({ slug }) => slug === "laporan" || slug === "pengaturan");
+  const groups = [
+    { label: "Operasional", items: visible.filter((item) => !supporting.includes(item)) },
+    { label: "", items: supporting },
+  ];
   const home = user?.role === "reseller" ? "/reseller" : "/dashboard";
 
   return (
@@ -80,31 +85,27 @@ function Navigation({ user }: { user?: WorkspaceUser }) {
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup className="px-3 pt-4">
-          <SidebarGroupContent>
-            <nav aria-label="Modul utama">
+        <nav aria-label="Modul utama">
+          {groups.map(({ label, items }) => items.length > 0 && <SidebarGroup key={label} className="px-3 pt-3">
+            {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
+            <SidebarGroupContent>
               <SidebarMenu className="gap-1.5">
-                {visible.map(({ slug, title, icon: Icon }) => {
+                {items.map(({ slug, title, icon: Icon }) => {
                   const href = `/${slug}`;
                   const active = pathname === href || pathname.startsWith(`${href}/`);
                   if (slug === "pakan") return <FeedNavigation key={active ? "pakan-active" : "pakan"} active={active} close={() => setOpenMobile(false)} />;
-                  return (
-                    <SidebarMenuItem key={slug}>
-                      <SidebarMenuButton
-                        isActive={active}
-                        className="h-11 gap-3 rounded-lg px-3 text-sm data-active:bg-primary/10 data-active:text-danger-fg md:h-10 dark:data-active:text-primary"
-                        render={<Link href={href} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)} />}
-                      >
-                        <Icon aria-hidden="true" />
-                        <span>{title}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
+                  return <SidebarMenuItem key={slug}>
+                    <SidebarMenuButton isActive={active}
+                      className="h-11 gap-3 rounded-lg px-3 text-sm data-active:bg-primary/10 data-active:text-danger-fg md:h-10 dark:data-active:text-primary"
+                      render={<Link href={href} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)} />}>
+                      <Icon aria-hidden="true" /><span>{title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>;
                 })}
               </SidebarMenu>
-            </nav>
-          </SidebarGroupContent>
-        </SidebarGroup>
+            </SidebarGroupContent>
+          </SidebarGroup>)}
+        </nav>
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-3">
         {user && <AccountMenu user={user} close={setOpenMobile} />}
@@ -144,17 +145,23 @@ function AccountMenu({ user, close }: { user: WorkspaceUser; close: (open: boole
   );
 }
 
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [pending, setPending] = useState(false);
+const themeIcons = { light: Sun, dark: Moon, system: Monitor };
 
-  async function toggle() {
-    const value = resolvedTheme === "dark" ? "light" : "dark";
+function ThemeMenu({ savedTheme }: { savedTheme: Theme }) {
+  const { theme, setTheme } = useTheme();
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  useEffect(() => { setTheme(savedTheme); }, [savedTheme, setTheme]);
+
+  async function save(value: string) {
+    if (!(value === "light" || value === "dark" || value === "system") || value === (theme ?? savedTheme) || pending) return;
     setPending(true);
     try {
       const result = await saveThemeAction(value);
-      if (result.ok) setTheme(value);
-      else toast.error(result.message);
+      if (result.ok) {
+        setTheme(value);
+        router.refresh();
+      } else toast.error(result.message);
     } catch {
       toast.error("Tema gagal disimpan.");
     } finally {
@@ -162,12 +169,33 @@ function ThemeToggle() {
     }
   }
 
-  return (
-    <Button type="button" size="icon" variant="outline" className="size-11 md:size-9" aria-label="Ganti tema terang atau gelap" onClick={toggle} disabled={pending}>
-      <Moon aria-hidden="true" className="dark:hidden" />
-      <Sun aria-hidden="true" className="hidden dark:block" />
-    </Button>
-  );
+  return <DropdownMenu>
+    <DropdownMenuTrigger render={<Button type="button" size="icon" variant="outline" className="size-11 md:size-9"
+      aria-label="Tema tampilan" disabled={pending} />}>
+      <Sun aria-hidden="true" className="dark:hidden" /><Moon aria-hidden="true" className="hidden dark:block" />
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuRadioGroup value={theme ?? savedTheme} onValueChange={save}>
+        {(["light", "dark", "system"] as const).map((value) => {
+          const Icon = themeIcons[value];
+          return <DropdownMenuRadioItem key={value} value={value} className="min-h-11 sm:min-h-9">
+            <Icon aria-hidden="true" />{themeLabels[value]}
+          </DropdownMenuRadioItem>;
+        })}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
+
+function FeedBreadcrumb() {
+  const query = useSearchParams();
+  const section = feedSection(feedTabSchema.parse(query.get("tab")));
+  const label = feedSections.find(({ value }) => value === section)?.label ?? "Pakan";
+  return <>
+    <BreadcrumbItem className="hidden sm:inline-flex">Pakan</BreadcrumbItem>
+    <BreadcrumbSeparator className="hidden sm:block" />
+    <BreadcrumbItem className="min-w-0"><BreadcrumbPage className="truncate text-sm font-medium">{label}</BreadcrumbPage></BreadcrumbItem>
+  </>;
 }
 
 export function AppShell({ children, user, attention }: { children: React.ReactNode; user?: WorkspaceUser; attention?: React.ReactNode }) {
@@ -186,14 +214,13 @@ export function AppShell({ children, user, attention }: { children: React.ReactN
             {current && (
               <Breadcrumb className="min-w-0" aria-label="Lokasi halaman">
                 <BreadcrumbList className="flex-nowrap">
-                  <BreadcrumbItem className="hidden lg:inline-flex">Ruang kerja</BreadcrumbItem>
-                  <BreadcrumbSeparator className="hidden lg:block" />
-                  <BreadcrumbItem className="min-w-0"><BreadcrumbPage className="truncate text-sm font-medium">{current.title}</BreadcrumbPage></BreadcrumbItem>
+                  {current.slug === "pakan" ? <Suspense fallback={<BreadcrumbItem>Pakan</BreadcrumbItem>}><FeedBreadcrumb /></Suspense>
+                    : <BreadcrumbItem className="min-w-0"><BreadcrumbPage className="truncate text-sm font-medium">{current.title}</BreadcrumbPage></BreadcrumbItem>}
                 </BreadcrumbList>
               </Breadcrumb>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{attention}<ThemeToggle /></div>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{attention}{user && <ThemeMenu savedTheme={user.theme} />}</div>
         </header>
         <div id="konten" tabIndex={-1} className="mx-auto flex w-full max-w-384 min-w-0 flex-col gap-4 px-3 py-4 outline-none sm:gap-5 sm:px-6 sm:py-7 xl:px-8">
           {children}

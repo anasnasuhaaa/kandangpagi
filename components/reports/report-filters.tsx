@@ -2,7 +2,7 @@
 
 import { FilterToolbar, type FilterChoice } from "@/components/shared/filter-toolbar";
 import { categoryLabels } from "@/lib/domain/production-input";
-import { cashFilterLabels, reportNames, reportPeriod, type ReportFamily, type ReportInput } from "@/lib/domain/report";
+import { cashFilterLabels, reportNames, reportDefaultDays, reportPeriod, type ReportFamily, type ReportInput } from "@/lib/domain/report";
 import { resellerCategoryLabels } from "@/lib/domain/reseller";
 import { tableHref } from "@/lib/domain/table-sort";
 import { businessDate } from "@/lib/format";
@@ -34,7 +34,7 @@ export function ReportFilters({ selected, options, from, to }: {
   }
 
   return <FilterToolbar applied={applied} defaults={{ jenis: defaultFamily }} searchLabel="Pencarian rincian"
-    period={{ from, to, today, defaultFrom: defaultPeriod.from, defaultTo: defaultPeriod.to }}
+    period={{ from, to, today, defaultFrom: defaultPeriod.from, defaultTo: defaultPeriod.to, optionalDays: reportDefaultDays }}
     fields={fields} normalize={(values) => {
       const normalized = { ...values, jenis: values.jenis || defaultFamily };
       const active = fields(normalized);

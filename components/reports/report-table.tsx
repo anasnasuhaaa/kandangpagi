@@ -6,7 +6,7 @@ import { DataCell, DataTable, DataTableRow, detailsColumn } from "@/components/s
 import { StatusBadge, type StatusPresentation } from "@/components/shared/status-badge";
 import { RowDetail } from "@/components/shared/row-detail";
 import { PageLinks } from "@/components/shared/page-links";
-import { rawReportSortValue, type ReportSection } from "@/lib/domain/report";
+import { rawReportSortValue, reportSectionAnchor, type ReportSection } from "@/lib/domain/report";
 import { compareSortValues, type SortValue, type TableSort } from "@/lib/domain/table-sort";
 
 type ReportRow = { id: string; values: SortValue[]; display: string[]; badges?: (StatusPresentation | null)[] };
@@ -42,7 +42,7 @@ export function ReportTable({ section }: { section: ReportSection }) {
   const wide = section.tableColumns.length >= 6;
   const columns = wide ? [...section.tableColumns, detailsColumn] : section.tableColumns;
   return (
-    <section className="min-w-0 space-y-2">
+    <section id={reportSectionAnchor(section.title)} className="min-w-0 scroll-mt-20 space-y-2">
       <h2 className="text-base font-semibold">{section.title}</h2>
       <DataTable label={section.title} columns={columns} visibility={wide} bounded={pageRows.length > 15}
         sorting={{ current: sort, onSort: (next) => { setSort(next); table.setPageIndex(0); } }}

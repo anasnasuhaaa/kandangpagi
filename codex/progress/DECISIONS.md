@@ -190,3 +190,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 10.** Preferensi kolom berlaku selama tampilan tabel masih terbuka. Kolom identitas dan kolom terurut tetap terlihat. Ukuran baru dibatasi pada 12, 25 atau 50, dengan 15 tetap sebagai bawaan laporan dan audit. Urutan dan paginasi browser laporan terpisah dari PDF.
 
 - **Tahap 11.** Transisi App Router mempertahankan hasil terakhir dan menandai daerah yang diperbarui. Grafik tambahan dimuat ketika pengguna membuka rincian. Otorisasi dan pengambilan data tetap di server.
+
+- **Tahap 12.** Tema Sistem memakai kolom profil yang sudah mendukung nilainya. Filter laporan tetap menerima tanggal opsional. Pengujian pertama menemukan URL font lokal yang tidak dapat dibaca Chromium. Build ulang dengan cermin HTTP loopback untuk 12 berkas Poppins WOFF2 memperbaikinya, tanpa perubahan pada konfigurasi font proyek.
