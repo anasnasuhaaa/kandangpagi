@@ -166,3 +166,7 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **A025, 2026-11-24, stages 05 and 09.** Open permission-filtered row workflows from the shared menu. Wait for menu dismissal, then open the existing dialog outside the menu portal with its own request key and focus target. On phones show one module selector and the contextual action together above the metrics. The desktop uses its existing tabs.
 - **A026, 2026-11-24, refinement follow-up.** Use `public/logo.png` for in-app branding. The sidebar uses the optimized image's transparency to apply `sidebar-primary` to the mark and wordmark in both themes. The visible wordmark supplies the home link's accessible name. Use Next.js file conventions for the browser and Apple touch icons.
 - **A027, 2026-11-24, refinement follow-up.** Name each pagination landmark after its table and space its mobile controls for 44 px targets. Order reseller packaging entries within the packaging group by absolute piece count using the stored conversion. Keep measured weight in grams and missing cash entries empty in the sort data.
+
+## Operational UX enhancement
+
+- **A028, tahap 01.** Jalankan fixture pada klaster PostgreSQL 18 baru di loopback. Baseline membandingkan perilaku pengguna melalui Chromium dan pemeriksaan sumber.

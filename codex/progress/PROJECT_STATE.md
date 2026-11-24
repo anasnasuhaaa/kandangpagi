@@ -58,3 +58,9 @@
 
 - Direct Google Fonts downloads timed out on the workstation. The Stage 07 build passed with a temporary mirror serving real Poppins WOFF2 files. The tracked build uses Next.js Google Fonts integration.
 - Production environment, hostname and cookie checks are manual. Check the ImageKit account policy for named transformations during release.
+
+## Operational UX enhancement
+
+| Tahap | Status | Bukti |
+|---|---|---|
+| 01 Audit | Selesai | [Laporan](reports/operational/STAGE_01_REPORT.md) |
