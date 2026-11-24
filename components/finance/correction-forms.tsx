@@ -2,6 +2,9 @@
 
 import { LedgerFields, LedgerForm, amountField, selectField, textField, type Choice } from "@/components/inventory/ledger-form";
 import { correctionInputSchema, correctionReviewSchema } from "@/lib/domain/finance-input";
+import { formatIDR, formatQuantity } from "@/lib/format";
+import { wholePieces, positiveIdr } from "@/lib/domain/production-input";
+import { kilogramsSchema } from "@/lib/validation";
 import { directCorrectionAction, requestCorrectionAction, reviewCorrectionAction } from "@/server/services/workflow-actions";
 
 export type CorrectionChoice = Choice & { modes: ("cancel" | "count" | "amount" | "closing")[] };
@@ -11,7 +14,7 @@ const options = {
 export function CorrectionForm({ selected, choices, direct }: {
   selected?: CorrectionChoice; choices?: CorrectionChoice[]; direct: boolean;
 }) {
-  return <LedgerForm title={direct ? "Koreksi catatan" : "Ajukan koreksi"} description={direct
+  return <LedgerForm intentIcon="edit" title={direct ? "Koreksi catatan" : "Ajukan koreksi"} description={direct
     ? "Catatan asli tetap ada. Sistem memeriksa dampak pada riwayat sebelum menyimpan."
     : "Ajukan perubahan untuk ditinjau Administrator."}
     fields={[...(selected ? [] : [selectField("id", "Catatan yang dikoreksi", choices ?? [])]), textField("reason", "Alasan koreksi")]}
@@ -19,6 +22,20 @@ export function CorrectionForm({ selected, choices, direct }: {
     prepare={(raw) => ({ ...raw, id: selected?.value ?? raw.id })}
     initial={{ proposed: "cancel" }}
     destructive={direct && selected?.modes.length === 1 && selected.modes[0] === "cancel"}
+    preview={(values) => {
+      if (values.proposed === "amount") {
+        const amount = positiveIdr.safeParse(values.amount);
+        return amount.success ? `Nilai pengganti ${formatIDR(amount.data)}` : undefined;
+      }
+      if (values.proposed === "count") {
+        const count = wholePieces.safeParse(values.count);
+        return count.success ? `Jumlah pengganti ${formatQuantity(count.data)} ekor` : undefined;
+      }
+      if (values.proposed === "closing") {
+        const closing = kilogramsSchema.safeParse(values.closing);
+        return closing.success ? `Pengukuran baru ${formatQuantity(closing.data / 1000)} kg` : undefined;
+      }
+    }}
     confirm={direct ? "Koreksi disimpan sebagai pembalik dan, bila diperlukan, catatan pengganti." : undefined}
     renderExtra={(errors, values, update) => {
       const choice = selected ?? choices?.find(({ value }) => value === values.id);
@@ -33,7 +50,7 @@ export function CorrectionForm({ selected, choices, direct }: {
 }
 
 export function ReviewCorrectionForm({ id }: { id: string }) {
-  return <LedgerForm title="Tinjau permintaan" description="Periksa catatan, usulan, dan alasan sebelum menentukan keputusan."
+  return <LedgerForm intentIcon="history" title="Tinjau permintaan" description="Periksa catatan, usulan, dan alasan sebelum menentukan keputusan."
     schema={correctionReviewSchema} action={reviewCorrectionAction} fields={[
       selectField("outcome", "Keputusan", [{ value: "approved", label: "Setujui" }, { value: "rejected", label: "Tolak" }]),
       textField("reason", "Alasan keputusan"),

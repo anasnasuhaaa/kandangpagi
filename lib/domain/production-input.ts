@@ -69,6 +69,10 @@ export const harvestSchema = z.discriminatedUnion("attribution", [
 export const gradingSchema = z.object({
   ...dated, harvestId: uuidSchema, coklat: wholePieces, putih: wholePieces, cacat: wholePieces,
 }).refine((record) => sorted.some((category) => record[category] > 0), { path: ["coklat"], message: "Masukkan hasil sortir minimal satu butir." });
+export function eggSaleTotal(lines: readonly { count: number; price: bigint }[]) {
+  return lines.reduce((sum, line) => sum + BigInt(line.count) * line.price, BigInt(0));
+}
+
 export const saleSchema = z.object({
   ...dated,
   buyer: z.string().trim().max(100, "Gunakan maksimal 100 karakter.").default(""),
@@ -78,7 +82,7 @@ export const saleSchema = z.object({
   if (new Set(lines.map((item) => item.category)).size !== lines.length) {
     ctx.addIssue({ code: "custom", path: ["lines"], message: "Gunakan satu baris untuk tiap kategori." });
   }
-  if (lines.reduce((sum, line) => sum + BigInt(line.count) * line.price, BigInt(0)) !== paid) {
+  if (eggSaleTotal(lines) !== paid) {
     ctx.addIssue({ code: "custom", path: ["paid"], message: "Pembayaran harus sama dengan total penjualan." });
   }
 });

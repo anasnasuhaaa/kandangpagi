@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import type { ActionResult } from "@/server/auth/actions";
+import { focusFormError } from "./form-focus";
 import type { FieldErrors } from "./form-fields";
 
 export function useValidatedForm<T, Result>(
@@ -15,26 +16,34 @@ export function useValidatedForm<T, Result>(
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
 
+  const busy = useRef(false);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const raw = Object.fromEntries(new FormData(event.currentTarget));
+    if (busy.current) return;
+    const form = event.currentTarget;
+    const raw = Object.fromEntries(new FormData(form));
     const result = schema.safeParse(raw);
     setMessage("");
     if (!result.success) {
       setErrors(z.flattenError(result.error).fieldErrors);
+      focusFormError(form);
       return;
     }
     setErrors({});
+    busy.current = true;
     setPending(true);
     try {
       const response = await action(result.data, raw);
       if (response.ok) onSuccess(response.value);
-      else setMessage(response.message);
+      else { setMessage(response.message); focusFormError(form); }
     } catch {
       const feedback = "Tidak dapat terhubung. Coba lagi.";
       toast.error(feedback);
       setMessage(feedback);
+      focusFormError(form);
     } finally {
+      busy.current = false;
       setPending(false);
     }
   }

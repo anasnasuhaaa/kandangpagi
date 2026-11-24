@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormError, type FieldErrors } from "@/components/shared/form-fields";
 import {
-  categoryLabels, eggAdjustmentSchema, feedAdjustmentSchema, feedClosingSchema, feedIssueSchema,
+  categoryLabels, eggSaleTotal, positiveIdr, positivePieces, eggAdjustmentSchema, feedAdjustmentSchema, feedClosingSchema, feedIssueSchema,
   feedMixSchema, feedOpeningSchema, feedPurchaseSchema, gradingSchema, harvestSchema, productSchema, saleSchema, sortedCategories,
 } from "@/lib/domain/production-input";
 import { formatIDR, formatQuantity } from "@/lib/format";
@@ -41,6 +41,13 @@ export function FeedPurchaseForm({ today, products, triggerVariant }: Omit<FeedP
   return <LedgerForm title="Catat pembelian pakan" triggerVariant={triggerVariant} description="Catat penerimaan yang sudah dibayar penuh dan tambahkan stok gudang."
     schema={feedPurchaseSchema} action={buyFeedAction} fields={[dateField(today), selectField("productId", "Pakan", products), textField("supplier", "Pemasok"),
       grams, amountField("total", "Total dibayar (Rp)"), notes]}
+    preview={(values) => {
+      const amount = positiveIdr.safeParse(values.total);
+      const weight = kilogramsSchema.safeParse(values.grams);
+      if (amount.success && weight.success && weight.data > 0) {
+        return `${formatQuantity(weight.data / 1000)} kg · Total dibayar ${formatIDR(amount.data)}`;
+      }
+    }}
     confirm="Penerimaan menambah stok gudang dan membukukan satu pengeluaran."
     renderExtra={(_errors, values) => {
       const weight = kilogramsSchema.safeParse(values.grams);
@@ -150,19 +157,19 @@ export function SaleForm({ today, categories }: { today: string; categories: Cho
     schema={saleSchema} action={sellEggsAction} fields={[dateField(today), textField("buyer", "Nama pembeli (opsional)", ""), amountField("paid", "Pembayaran diterima (Rp)"), notes]}
     prepare={(raw) => ({ ...raw, lines: grouped(raw, "category", ["category", "count", "price"]) })}
     confirm="Stok telur berkurang. Nilai yang dibayar dibukukan sebagai satu pemasukan kas."
-    renderExtra={(errors, values, update) => {
-      const total = grouped(values, "price", ["price", "count"]).reduce((sum, row) => {
-        const quantity = typeof row.count === "string" && /^\d{1,8}$/.test(row.count) ? BigInt(row.count) : BigInt(0);
-        const amount = rupiahSchema.safeParse(row.price);
-        return sum + (amount.success ? quantity * amount.data : BigInt(0));
-      }, BigInt(0));
-      return <>
-        <EntryRows initial={1} maximum={3} label="Rincian telur" error={errors.lines} update={update}
-          fields={(index) => [selectField(`category:${index}`, "Kategori", categories), amountField(`count:${index}`, "Jumlah (butir)"),
-            amountField(`price:${index}`, "Harga per butir (Rp)")]}/>
-        <p className="text-sm font-medium">Total penjualan: {formatIDR(total)}</p>
-      </>;
-    }} />;
+    preview={(values) => {
+      const raw = grouped(values, "price", ["price", "count"]);
+      const lines = raw.flatMap((line) => {
+        const count = positivePieces.safeParse(line.count);
+        const price = positiveIdr.safeParse(line.price);
+        return count.success && price.success ? [{ count: count.data, price: price.data }] : [];
+      });
+      if (!lines.length || lines.length !== raw.length) return;
+      return `Total penjualan ${formatIDR(eggSaleTotal(lines))}`;
+    }}
+    renderExtra={(errors, _values, update) => <EntryRows initial={1} maximum={3} label="Rincian telur" error={errors.lines} update={update}
+      fields={(index) => [selectField(`category:${index}`, "Kategori", categories), amountField(`count:${index}`, "Jumlah (butir)"),
+        amountField(`price:${index}`, "Harga per butir (Rp)")]} />} />;
 }
 
 export function EggAdjustmentForm({ today, lots, administrator }: { today: string; lots: Choice[]; administrator: boolean }) {

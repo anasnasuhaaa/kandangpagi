@@ -5,9 +5,11 @@ import {
 } from "@/components/inventory/ledger-form";
 import {
   categories, resellerAdjustmentSchema, resellerCancelSchema, resellerCashOpeningSchema, resellerCashSchema,
-  resellerCategoryLabels, resellerSaleSchema, resellerTransactionSchema, unitDefinitionSchema,
+  InvalidConversion, resellerCategoryLabels, resellerStockAmount, resellerSaleSchema, resellerTransactionSchema, unitDefinitionSchema,
 } from "@/lib/domain/reseller";
-import { formatQuantity } from "@/lib/format";
+import { formatIDR, formatQuantity } from "@/lib/format";
+import { kilogramsSchema, rupiahSchema } from "@/lib/validation";
+import { positivePieces } from "@/lib/domain/production-input";
 import {
   adjustStockAction, cancelResellerAction, defineUnitAction, intakeAction, openResellerCashAction, postResellerCashAction, resellerSaleAction,
 } from "@/server/services/reseller-actions";
@@ -28,6 +30,31 @@ export function ResellerTradeForm({ today, units, sale }: { today: string; units
       ], "pieces"),
       amountField("amount", sale ? "Pembayaran penuh diterima (Rp)" : "Biaya yang dibayar (Rp)", sale ? undefined : "0"), note,
     ]}
+    preview={(values) => {
+      const amount = rupiahSchema.safeParse(values.amount);
+      if (!amount.success) return;
+      const unit = values.unit;
+      const pieces = positivePieces.safeParse(unit === "packaging" ? values.unitCount : values.pieces);
+      if (!pieces.success) return;
+      let base: number;
+      try {
+        if (unit === "packaging") {
+          const factor = units.find(({ id }) => id === values.unitId)?.piecesPerUnit;
+          if (!factor) return;
+          base = resellerStockAmount(unit, pieces.data, factor);
+        } else if (unit === "kg") {
+          const weight = kilogramsSchema.safeParse(values.weight);
+          if (!weight.success) return;
+          base = resellerStockAmount(unit, pieces.data, weight.data);
+        } else {
+          base = resellerStockAmount("pieces", pieces.data);
+        }
+      } catch (error) {
+        if (error instanceof InvalidConversion) return;
+        throw error;
+      }
+      return `${formatQuantity(base)} butir · ${sale ? "Diterima" : "Dibayar"} ${formatIDR(amount.data)}`;
+    }}
     confirm={sale ? "Penjualan mengurangi stok dan membukukan satu pemasukan reseller." : "Penerimaan menambah stok. Biaya yang dibayar dibukukan sebagai satu pengeluaran."}
     renderExtra={(errors, values, update) => {
       if (values.unit === "kg") return <>
@@ -52,7 +79,7 @@ export function ResellerTradeForm({ today, units, sale }: { today: string; units
 }
 
 export function UnitDefinitionForm({ today, unit }: { today: string; unit?: UnitOption }) {
-  return <LedgerForm title={unit ? "Buat versi satuan" : "Tambah satuan kemasan"}
+  return <LedgerForm intentIcon={unit ? "edit" : "create"} title={unit ? "Buat versi satuan" : "Tambah satuan kemasan"}
     description="Tentukan jumlah butir per kemasan dan tanggal mulai berlakunya."
     schema={unitDefinitionSchema} action={defineUnitAction}
     fields={[

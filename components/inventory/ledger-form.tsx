@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { focusFormError } from "@/components/shared/form-focus";
 import { DateField } from "@/components/shared/date-field";
 import { Check } from "lucide-react";
 import { useRowAction } from "@/components/shared/row-actions";
-import { FormDialog } from "@/components/shared/form-dialog";
+import { DialogForm, FormDialog } from "@/components/shared/form-dialog";
 import { ChoiceField, FormError, TextField, type FieldErrors } from "@/components/shared/form-fields";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -33,6 +34,7 @@ export type LedgerField = {
   choices?: Choice[];
   max?: string;
   placeholder?: string;
+  searchable?: boolean;
 };
 
 export function LedgerFields({ fields, errors, update }: {
@@ -40,14 +42,14 @@ export function LedgerFields({ fields, errors, update }: {
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {fields.map(({ name, label, value, type, choices, max, inputMode, placeholder }) => {
+      {fields.map(({ name, label, value, type, choices, max, inputMode, placeholder, searchable }) => {
         const error = errors[name];
         if (type === "date") {
           return <DateField key={name} name={name} label={label} defaultValue={value} max={max}
             onValueChange={(date) => update(name, date)} error={error} />;
         }
         if (choices) {
-          return <ChoiceField key={name} name={name} label={label} choices={choices} value={value}
+          return <ChoiceField key={name} name={name} label={label} choices={choices} value={value} searchable={searchable}
             onValueChange={(choice) => update(name, choice ?? "")} error={error} />;
         }
         return <TextField key={name} name={name} label={label} defaultValue={value} inputMode={inputMode} placeholder={placeholder}
@@ -58,7 +60,7 @@ export function LedgerFields({ fields, errors, update }: {
 }
 
 export function LedgerForm({
-  title, description, schema, action, fields, renderExtra, prepare, confirm, initial = {}, triggerVariant, destructive = false,
+  title, description, schema, action, fields, renderExtra, prepare, confirm, initial = {}, triggerVariant, destructive = false, intentIcon, preview,
 }: {
   title: string;
   description: string;
@@ -70,6 +72,8 @@ export function LedgerForm({
   confirm?: string;
   initial?: RawForm;
   destructive?: boolean;
+  intentIcon?: React.ComponentProps<typeof FormDialog>["intentIcon"];
+  preview?: (values: RawForm) => string | undefined;
   triggerVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const router = useRouter();
@@ -81,7 +85,10 @@ export function LedgerForm({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [values, setValues] = useState(initial);
+  const defaults = { ...Object.fromEntries(fields.map(({ name, value }) => [name, value ?? ""])), ...initial };
+  const [values, setValues] = useState<RawForm>(defaults);
+  const saving = useRef(false);
+  const formElement = useRef<HTMLFormElement>(null);
   const lastSubmission = useRef<unknown>(null);
 
   function update(name: string, value: string) {
@@ -98,12 +105,14 @@ export function LedgerForm({
       setRequestKey(crypto.randomUUID());
       setErrors({});
       setMessage("");
-      setValues(initial);
+      setValues(defaults);
     }
     setLocalOpen(value);
   }
 
   async function persist() {
+    if (saving.current) return;
+    saving.current = true;
     setPending(true);
     setMessage("");
     try {
@@ -117,23 +126,29 @@ export function LedgerForm({
       } else {
         setConfirmOpen(false);
         setMessage(response.message);
+        if (formElement.current) focusFormError(formElement.current);
       }
     } catch {
       setConfirmOpen(false);
       setMessage("Tidak dapat terhubung. Coba lagi.");
+      if (formElement.current) focusFormError(formElement.current);
     } finally {
+      saving.current = false;
       setPending(false);
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving.current || confirmOpen) return;
+    formElement.current = event.currentTarget;
     const raw = Object.fromEntries(new FormData(event.currentTarget));
     const payload = prepare ? prepare(raw) : raw;
     const validated = schema.safeParse(payload);
     setMessage("");
     if (!validated.success) {
       setErrors(z.flattenError(validated.error, (issue) => issue.message).fieldErrors);
+      focusFormError(event.currentTarget);
       return;
     }
     setErrors({});
@@ -142,20 +157,22 @@ export function LedgerForm({
     else void persist();
   }
 
+  const previewText = preview?.(values);
   return (
     <>
-      <FormDialog open={open} onOpenChange={changeOpen} title={title} description={description} triggerVariant={triggerVariant}>
-        <form noValidate onSubmit={submit} className="min-w-0 space-y-4">
+      <FormDialog open={open} onOpenChange={changeOpen} title={title} description={description} triggerVariant={triggerVariant} pending={pending} intentIcon={intentIcon ?? (destructive ? undefined : "create")}>
+        <DialogForm pending={pending} onSubmit={submit} action={<Button type="submit" className="min-h-11 sm:min-h-10" disabled={pending}>
+          {pending ? "Menyimpan…" : confirm ? "Periksa dan lanjutkan" : "Simpan pencatatan"}</Button>}>
           <input type="hidden" name="requestKey" value={rowAction?.requestKey ?? requestKey} />
           <LedgerFields fields={fields} errors={errors} update={update} />
           {renderExtra?.(errors, values, update)}
           <FormError message={message} />
-          <Button type="submit" className="h-10" disabled={pending}>{pending ? "Menyimpan…" : confirm ? "Periksa dan lanjutkan" : "Simpan pencatatan"}</Button>
-        </form>
+          {previewText && <p className="text-sm font-medium">{previewText}</p>}
+        </DialogForm>
       </FormDialog>
       {confirm && <AlertDialog open={confirmOpen} onOpenChange={(value) => { if (!pending) setConfirmOpen(value); }}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Konfirmasi pencatatan</AlertDialogTitle><AlertDialogDescription>{confirm}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Konfirmasi pencatatan</AlertDialogTitle><AlertDialogDescription>{confirm}{previewText && <span className="mt-1 block font-medium">{previewText}</span>}</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel disabled={pending}>Kembali</AlertDialogCancel>
             <Button type="button" variant={destructive ? "destructive" : "default"} onClick={persist} disabled={pending}>
               <Check aria-hidden="true" />{pending ? "Menyimpan…" : "Konfirmasi dan simpan"}
@@ -168,6 +185,9 @@ export function LedgerForm({
 }
 
 export const textField = (name: string, label: string, value?: string): LedgerField => ({ name, label, value });
-export const selectField = (name: string, label: string, choices: Choice[], value?: string): LedgerField => ({ name, label, choices, value });
+const identifierFields = new Set(["productId", "barnId", "flockId", "harvestId", "unitId", "scheduleId", "staffId"]);
+export const selectField = (name: string, label: string, choices: Choice[], value?: string): LedgerField => ({
+  name, label, choices, value, searchable: identifierFields.has(name.split(":")[0]) || undefined,
+});
 export const amountField = (name: string, label: string, value?: string, decimal = false): LedgerField => ({ name, label, value, inputMode: decimal ? "decimal" : "numeric" });
 export const dateField = (today: string): LedgerField => ({ name: "businessDate", label: "Tanggal (WIB)", type: "date", value: today, max: today });

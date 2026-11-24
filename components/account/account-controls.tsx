@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { RowActions, useRowAction, type RowAction } from "@/components/shared/row-actions";
-import { FormDialog } from "@/components/shared/form-dialog";
+import { DialogForm, FormDialog } from "@/components/shared/form-dialog";
 import { changeRoleSchema, changeStatusSchema, issueLinkSchema, newAccountSchema } from "@/lib/account-validation";
 import { roleLabels, roles, type Role } from "@/lib/roles";
 import { createUserAction, issueLinkAction, setRoleAction, setStatusAction } from "@/server/auth/actions";
@@ -55,16 +55,15 @@ export function CreateAccountDialog() {
   });
 
   return (
-    <FormDialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setIssued(undefined); }}
+    <FormDialog pending={form.pending} intentIcon="create" open={open} onOpenChange={(next) => { setOpen(next); if (!next) setIssued(undefined); }}
       title="Tambah akun" description="Pilih peran dan buat tautan aktivasi untuk pengguna baru.">
       {issued ? <IssuedLinkView link={issued} /> : (
-        <form noValidate onSubmit={form.submit} className="space-y-4">
+        <DialogForm onSubmit={form.submit} pending={form.pending} action={<Button type="submit" className="min-h-11 sm:min-h-10" disabled={form.pending}>Buat akun</Button>}>
           <TextField name="name" label="Nama pengguna" error={form.errors.name} />
           <TextField name="email" type="email" label="Email pengguna" error={form.errors.email} />
           <ChoiceField name="role" label="Peran" choices={roleChoices} error={form.errors.role} />
           <FormError message={form.message} />
-          <Button type="submit" className="h-10" disabled={form.pending}>Buat akun</Button>
-        </form>
+        </DialogForm>
       )}
     </FormDialog>
   );
@@ -97,14 +96,13 @@ function ChangeRole({ userId, name, role }: Account) {
     router.refresh();
   });
 
-  return <FormDialog open={launch?.open ?? false} onOpenChange={(open) => { if (!open && !form.pending) launch?.close(); }}
+  return <FormDialog pending={form.pending} intentIcon="edit" open={launch?.open ?? false} onOpenChange={(open) => { if (!open && !form.pending) launch?.close(); }}
     title="Ubah peran" description={`Pilih peran baru untuk ${name}. Perubahan mengakhiri sesi akun ini.`}>
-    <form noValidate onSubmit={form.submit} className="space-y-4">
+    <DialogForm onSubmit={form.submit} pending={form.pending} action={<Button type="submit" className="min-h-11 sm:min-h-10" disabled={form.pending}>{form.pending ? "Menyimpan…" : "Simpan peran"}</Button>}>
       <input type="hidden" name="userId" value={userId} />
       <ChoiceField name="role" label="Peran baru" choices={roleChoices} value={role} error={form.errors.role} />
       <FormError message={form.message} />
-      <Button type="submit" disabled={form.pending}>{form.pending ? "Menyimpan…" : "Simpan peran"}</Button>
-    </form>
+    </DialogForm>
   </FormDialog>;
 }
 

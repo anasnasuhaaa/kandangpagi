@@ -945,3 +945,27 @@ test("all module table variants render their shared header and stay within the v
     }
   }
 });
+
+test("mobile form keeps actions visible, focuses errors and protects a draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 520 });
+  await signIn(page);
+  await page.goto("/populasi");
+  const trigger = page.getByRole("button", { name: "Tambah kandang" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Tambah kandang" });
+  const save = dialog.getByRole("button", { name: "Simpan kandang" });
+  await save.click();
+  await expect(dialog.getByLabel("Kode kandang")).toBeFocused();
+  await dialog.getByLabel("Kode kandang").fill("FOKUS-X");
+  await page.keyboard.press("Escape");
+  const discard = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await expect(discard).toBeVisible();
+  await discard.getByRole("button", { name: "Lanjut mengisi" }).click();
+  await expect(dialog.getByLabel("Kode kandang")).toHaveValue("FOKUS-X");
+  const buttonRect = await save.boundingBox();
+  expect(buttonRect!.y + buttonRect!.height).toBeLessThan(520);
+  await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+  await discard.getByRole("button", { name: "Buang perubahan", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});

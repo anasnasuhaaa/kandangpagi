@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type FieldErrors = Partial<Record<string, string[]>>;
@@ -55,11 +56,11 @@ export function PasswordField(props: Pick<InputFieldProps, "name" | "label" | "e
 }
 
 export function FormError({ message }: { message: string }) {
-  return message && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p>;
+  return message && <p role="alert" tabIndex={-1} className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p>;
 }
 
 export function ChoiceField({
-  name, label, choices, value, error, onValueChange,
+  name, label, choices, value, error, onValueChange, searchable = choices.length >= 9,
 }: {
   name: string;
   label: string;
@@ -67,19 +68,31 @@ export function ChoiceField({
   value?: string;
   onValueChange?: (value: string | null) => void;
   error?: string[];
+  searchable?: boolean;
 }) {
   const id = useId();
+  const selected = choices.find((choice) => choice.value === value);
   return (
     <Field data-invalid={Boolean(error) || undefined}>
       <FieldLabel id={id}>{label}</FieldLabel>
-      <Select name={name} items={choices} defaultValue={value} onValueChange={onValueChange}>
+      {searchable ? <Combobox items={choices} name={name} defaultValue={selected ?? null} locale="id-ID"
+        itemToStringLabel={(choice) => choice.label} itemToStringValue={(choice) => choice.value}
+        isItemEqualToValue={(left, right) => left.value === right.value} openOnInputClick
+        onValueChange={(choice) => onValueChange?.(choice?.value ?? null)}>
+        <ComboboxInput id={`${id}-input`} aria-labelledby={id} aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? `${id}-error` : undefined} autoComplete="off" placeholder="Cari pilihan" className="min-h-11 sm:min-h-10" />
+        <ComboboxContent className="max-w-[calc(100vw-1rem)]">
+          <ComboboxEmpty>Pilihan tidak ditemukan.</ComboboxEmpty>
+          <ComboboxList>{(item: typeof choices[number]) => <ComboboxItem key={item.value} value={item} className="min-h-10 whitespace-normal wrap-anywhere">{item.label}</ComboboxItem>}</ComboboxList>
+        </ComboboxContent>
+      </Combobox> : <Select name={name} items={choices} defaultValue={value} onValueChange={onValueChange}>
         <SelectTrigger aria-labelledby={id} aria-invalid={Boolean(error) || undefined} aria-describedby={error ? `${id}-error` : undefined} className="min-h-11 w-full min-w-0 sm:min-h-10">
           <SelectValue placeholder={choices.find((choice) => choice.value === "")?.label ?? "Pilih salah satu"} />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           {choices.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}
         </SelectContent>
-      </Select>
+      </Select>}
       {error && <FieldError id={`${id}-error`}>{error[0]}</FieldError>}
     </Field>
   );

@@ -70,3 +70,4 @@
 | 05 Hierarki dashboard | Selesai | [Laporan](reports/operational/STAGE_05_REPORT.md) |
 | 06 Ringkasan per peran | Selesai | [Laporan](reports/operational/STAGE_06_REPORT.md) |
 | 07 Pencatatan cepat dan harian | Selesai | [Laporan](reports/operational/STAGE_07_REPORT.md) |
+| 08 Formulir dan footer | Selesai | [Laporan](reports/operational/STAGE_08_REPORT.md) |

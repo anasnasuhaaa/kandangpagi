@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useRowAction } from "@/components/shared/row-actions";
-import { FormDialog } from "@/components/shared/form-dialog";
+import { DialogForm, FormDialog } from "@/components/shared/form-dialog";
 import { FormError } from "@/components/shared/form-fields";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -24,6 +24,7 @@ export function ReceiptDialog({ cashId, uploadAllowed, active, mode }: { cashId:
   const fieldId = useId();
   const rowAction = useRowAction();
   const open = rowAction?.open ?? false;
+  const uploading = useRef(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [file, setFile] = useState<File>();
@@ -49,7 +50,8 @@ export function ReceiptDialog({ cashId, uploadAllowed, active, mode }: { cashId:
   }, [preview]);
 
   async function upload() {
-    if (!file || receiptFileError(file.type, file.size)) return;
+    if (uploading.current || !file || receiptFileError(file.type, file.size)) return;
+    uploading.current = true;
     setPending(true);
     setMessage("");
     try {
@@ -67,25 +69,28 @@ export function ReceiptDialog({ cashId, uploadAllowed, active, mode }: { cashId:
     } catch {
       setMessage("Tidak dapat terhubung. Coba lagi.");
     } finally {
+      uploading.current = false;
       setPending(false);
     }
   }
 
-  return <FormDialog open={open} onOpenChange={(value) => {
+  return <FormDialog open={open} pending={pending} intentIcon="receipt" onOpenChange={(value) => {
     if (pending) return;
     if (!value) rowAction?.close();
     if (!value) { setMessage(""); setFile(undefined); setPreview(""); setHistory([]); }
   }} title={mode === "view" ? "Bukti transaksi" : active ? "Ganti bukti" : "Tambah bukti"} description="Foto dapat dibuka oleh pengguna yang memiliki akses keuangan.">
-    <div className="space-y-4">
+    {mode === "view" ? <div className="space-y-4">
       {history.map((item) => (
         <Link key={item.id} className={buttonVariants({ variant: "outline" })} href={`${path}?versi=${item.id}`} target="_blank" rel="noreferrer" prefetch={false}>
           {item.status === "active" ? "Lihat bukti aktif" : "Lihat versi lama"} · {time.format(new Date(item.at))}
         </Link>
       ))}
-      {uploadAllowed && mode === "upload" && <>
+      <FormError message={message} />
+    </div> : uploadAllowed && <DialogForm pending={pending} onSubmit={(event) => { event.preventDefault(); void upload(); }}
+      action={<Button type="submit" className="min-h-11 sm:min-h-10" disabled={!file || pending}>{pending ? "Mengunggah…" : active ? "Ganti bukti" : "Simpan bukti"}</Button>}>
         <Field>
           <FieldLabel htmlFor={fieldId}>{active ? "Pilih foto pengganti" : "Pilih foto bukti"}</FieldLabel>
-          <Input id={fieldId} type="file" accept={receiptMime.options.join(",")} disabled={pending} onChange={(event) => {
+          <Input id={fieldId} name="receipt" type="file" accept={receiptMime.options.join(",")} disabled={pending} onChange={(event) => {
             const selected = event.currentTarget.files?.[0];
             const error = selected ? receiptFileError(selected.type, selected.size) : null;
             setMessage(error ?? "");
@@ -95,10 +100,8 @@ export function ReceiptDialog({ cashId, uploadAllowed, active, mode }: { cashId:
           }} />
         </Field>
         {preview && <Image src={preview} alt="Pratinjau bukti transaksi" width={480} height={320} unoptimized className="max-h-52 w-full rounded-lg border object-contain" />}
-        <Button type="button" onClick={upload} disabled={!file || pending}>{pending ? "Mengunggah…" : active ? "Ganti bukti" : "Simpan bukti"}</Button>
-      </>}
       <FormError message={message} />
-    </div>
+    </DialogForm>}
   </FormDialog>;
 }
 
