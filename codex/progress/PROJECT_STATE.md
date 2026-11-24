@@ -68,3 +68,4 @@
 | 03 Filter dan URL | Selesai | [Laporan](reports/operational/STAGE_03_REPORT.md) |
 | 04 Model dan grafik | Selesai | [Laporan](reports/operational/STAGE_04_REPORT.md) |
 | 05 Hierarki dashboard | Selesai | [Laporan](reports/operational/STAGE_05_REPORT.md) |
+| 06 Ringkasan per peran | Selesai | [Laporan](reports/operational/STAGE_06_REPORT.md) |

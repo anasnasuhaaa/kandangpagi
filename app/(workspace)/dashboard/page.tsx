@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LayoutDashboard } from "lucide-react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DashboardOverview } from "@/components/dashboard/overview";
 import { PopulationFilters } from "@/components/population/filters";
@@ -22,6 +23,7 @@ export default function Page(props: Props) {
 
 async function DashboardContent({ searchParams }: Props) {
   const actor = await requireModule("dashboard");
+  if (actor.role === "reseller") redirect("/reseller");
   const period = populationPeriod(await searchParams);
   const context = await headers();
   const [data, vaccines, cash] = await Promise.all([
@@ -39,6 +41,6 @@ async function DashboardContent({ searchParams }: Props) {
         flocks={flockRows.map(({ id, label }) => ({ value: id, label }))}
         today={businessDate()} />
     </CardContent></Card>
-    <DashboardOverview period={period} data={data} cash={cash} vaccines={vaccines} />
+    <DashboardOverview role={actor.role} period={period} data={data} cash={cash} vaccines={vaccines} />
   </>;
 }

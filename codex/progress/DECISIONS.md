@@ -178,3 +178,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 04.** Arus kas grafik mengelompokkan transaksi efektif di SQL. Nominal di luar rentang integer aman tampil eksak melalui tabel. CLI registry gagal karena koneksi, sehingga primitif Chart diambil dari sumber resmi shadcn Base UI.
 
 - **Tahap 05.** HHP tetap metrik khusus kelompok. Grafik kas memakai satu skala IDR dan tabel nominal eksak. Komposisi stok memperlihatkan setiap kategori dengan label dan proporsi.
+
+- **Tahap 06.** Komposisi farm dibagi melalui satu kebijakan urutan. Tampilan Reseller hanya memakai proyeksi resellerView yang sudah dibatasi ruang kerja sesi, termasuk faktor konversi yang tersimpan.

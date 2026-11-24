@@ -1,8 +1,12 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowLeftRight, Bird, Boxes, CalendarCheck, ChartNoAxesCombined, CircleMinus, Egg, House, Scale, Syringe, TriangleAlert, Users, Wallet, Warehouse } from "lucide-react";
 import { ChartCard } from "@/components/shared/chart-card";
 import { MetricCard, metricGrid } from "@/components/shared/module";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { dashboardSections } from "@/lib/domain/dashboard-role";
+import type { Role } from "@/lib/roles";
 import type { ChartSeries } from "@/lib/domain/dashboard";
 import { categoryLabels, sortedCategories } from "@/lib/domain/production-input";
 import { tableHref } from "@/lib/domain/table-sort";
@@ -31,8 +35,9 @@ function OverviewSection({ title, children }: { title: string; children: ReactNo
   </section>;
 }
 
-export function DashboardOverview({ period, data, cash, vaccines }: {
+export function DashboardOverview({ period, data, cash, vaccines, role }: {
   period: Period;
+  role: Exclude<Role, "reseller">;
   data: ReadModel;
   cash: Cash | null;
   vaccines: Awaited<ReturnType<typeof overdueVaccines>>;
@@ -47,7 +52,7 @@ export function DashboardOverview({ period, data, cash, vaccines }: {
   const populationHref = tableHref("/populasi", { ...dates, tab: "kelompok", kandang: period.barnId ?? "", kelompok: period.flockId ?? "" });
   const harvestHref = !period.flockId ? tableHref("/produksi-telur", { ...dates, tab: "panen", filter: period.barnId ?? "" }) : undefined;
 
-  return <>
+  const metrics = (
     <section aria-label="Indikator utama" className={`${metricGrid} xl:grid-cols-4`}>
       <MetricCard icon={Bird} label="Populasi akhir hari" href={populationHref} value={last.known ? count(last.hens, "ekor") : null} detail={asOf} />
       <MetricCard icon={Egg} label="Panen telur tercatat" href={harvestHref}
@@ -60,8 +65,10 @@ export function DashboardOverview({ period, data, cash, vaccines }: {
         help="Feed Conversion Ratio. Total pakan yang terukur dikonsumsi dibagi berat aktual seluruh telur, termasuk telur cacat. Hanya dihitung jika pengukuran lengkap dan nilainya positif." />
     </section>
 
-    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
-      <OverviewSection title="Populasi">
+  );
+
+  const sections = {
+    population: (<OverviewSection title="Populasi">
         <ChartCard title="Tren populasi" description="Jumlah ternak hidup pada akhir hari." points={points}
           series={series("hens", "Populasi")} unit="ekor" empty="Belum ada riwayat populasi" />
         <div className={metricGrid}>
@@ -69,8 +76,8 @@ export function DashboardOverview({ period, data, cash, vaccines }: {
           <MetricCard icon={CircleMinus} label="Kematian tercatat"
             value={known.length ? count(known.reduce((sum, day) => sum + day.deaths, 0), "ekor") : null} detail="Dalam periode terpilih" />
         </div>
-      </OverviewSection>
-      <OverviewSection title="Produksi & pakan">
+      </OverviewSection>),
+    production: (<OverviewSection title="Produksi & pakan">
         <ChartCard title="Produksi telur" description="Jumlah telur pada hari dengan pencatatan lengkap, termasuk telur cacat."
           points={points} series={series("eggs", "Panen", "var(--chart-2)")} unit="butir" bars />
         <div className={metricGrid}>
@@ -78,9 +85,40 @@ export function DashboardOverview({ period, data, cash, vaccines }: {
           <MetricCard icon={Boxes} label="Pakan dikonsumsi" value={mass(production.feedGrams)}
             detail={period.flockId ? "Pengukuran tersedia per kandang" : `${production.completedDays} dari ${production.expectedDays} hari memiliki pengukuran lengkap`} />
         </div>
-      </OverviewSection>
-    </div>
+      </OverviewSection>),
+    health: (<OverviewSection title="Kesehatan">
+      <div className={`${metricGrid} xl:grid-cols-4`}>
+        <MetricCard icon={TriangleAlert} tone={vaccines.overdue ? "danger" : "neutral"} label="Vaksin terlambat" value={vaccines.overdue} detail={asOf} />
+        <MetricCard icon={Syringe} tone="info" label="Vaksin dijadwalkan" value={vaccines.due} detail={`Mulai ${asOf}`} />
+      </div>
+    </OverviewSection>),
+    cash: cash && (<OverviewSection title="Keuangan">
+      <div className={`${metricGrid} xl:grid-cols-4`}>
+        <MetricCard wide icon={Wallet} label="Saldo kas farm" value={cash.count ? formatIDR(cash.balance) : null} detail={asOf}
+          href={tableHref("/keuangan", dates)} />
+        <MetricCard wide icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(cash.net)}
+          detail={`Masuk ${formatIDR(cash.income)} · Keluar ${formatIDR(cash.expense)}`} />
+      </div>
+      <ChartCard title="Arus kas harian" description="Pemasukan dan pengeluaran efektif menurut tanggal transaksi."
+        points={cash.chart.hasRecords ? cash.chart.points : []} series={cashSeries} bars tableOnly={!cash.chart.plotSafe} />
+    </OverviewSection>),
+  };
+  const order = dashboardSections[role];
 
+  return <>
+    {metrics}
+    {role === "pemilik" && <div className="flex flex-wrap gap-2">
+      <Link href={tableHref("/laporan", { ...dates, kandang: period.barnId ?? "", kelompok: period.flockId ?? "" })}
+        className={buttonVariants({ variant: "outline" })}>Lihat laporan operasional</Link>
+      {cash && <Link href={tableHref("/laporan", { ...dates, jenis: "keuangan" })}
+        className={buttonVariants({ variant: "outline" })}>Lihat laporan keuangan</Link>}
+    </div>}
+    {order[0] === "health" && sections.health}
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+      {order.filter((key) => key === "population" || key === "production").map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
+    </div>
+    {order.filter((key) => key === "cash" || key === "health" && order[0] !== "health")
+      .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
     <details className="rounded-xl border bg-card p-3">
       <summary className="cursor-pointer text-sm font-semibold">Rincian produksi dan stok</summary>
       <div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-2">
@@ -105,23 +143,6 @@ export function DashboardOverview({ period, data, cash, vaccines }: {
       </div>
     </details>
 
-    <OverviewSection title="Kesehatan">
-      <div className={`${metricGrid} xl:grid-cols-4`}>
-        <MetricCard icon={TriangleAlert} tone={vaccines.overdue ? "danger" : "neutral"} label="Vaksin terlambat" value={vaccines.overdue} detail={asOf} />
-        <MetricCard icon={Syringe} tone="info" label="Vaksin dijadwalkan" value={vaccines.due} detail={`Mulai ${asOf}`} />
-      </div>
-    </OverviewSection>
-
-    {cash && <OverviewSection title="Keuangan">
-      <div className={`${metricGrid} xl:grid-cols-4`}>
-        <MetricCard wide icon={Wallet} label="Saldo kas farm" value={cash.count ? formatIDR(cash.balance) : null} detail={asOf}
-          href={tableHref("/keuangan", dates)} />
-        <MetricCard wide icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(cash.net)}
-          detail={`Masuk ${formatIDR(cash.income)} · Keluar ${formatIDR(cash.expense)}`} />
-      </div>
-      <ChartCard title="Arus kas harian" description="Pemasukan dan pengeluaran efektif menurut tanggal transaksi."
-        points={cash.chart.hasRecords ? cash.chart.points : []} series={cashSeries} bars tableOnly={!cash.chart.plotSafe} />
-    </OverviewSection>}
   </>;
 }
 
