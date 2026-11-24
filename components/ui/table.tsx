@@ -5,7 +5,7 @@ function Table({ className, scrollLabel, containerClassName, ...props }: React.C
   return (
     <div
       data-slot="table-container"
-      className={cn("relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", containerClassName)}
+      className={cn("relative isolate w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", containerClassName)}
       tabIndex={scrollLabel ? 0 : undefined}
       role={scrollLabel ? "region" : undefined}
       aria-label={scrollLabel}

@@ -54,7 +54,7 @@ export function ResellerOverview({ data, period, stockHome, today }: {
             points={sold.size ? datesBetween(period.from, period.to).map((day) => ({ day, sold: sold.get(day) ?? 0 })) : []}
             series={[{ key: "sold", label: "Terjual", color: "var(--chart-1)" }]} unit="butir" bars />
           <ChartCard title="Arus kas usaha" description={`Pengeluaran periode ini ${formatIDR(data.finance.expense)}.`}
-            points={cash.hasRecords ? cash.points : []} tableOnly={!cash.plotSafe} bars series={[
+            points={cash.hasRecords ? cash.points : []} tableOnly={!cash.plotSafe} unit="Rp" bars series={[
               { key: "income", label: "Pemasukan", color: "var(--success-fg)" },
               { key: "expense", label: "Pengeluaran", color: "var(--danger-fg)" },
             ]} />

@@ -192,3 +192,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 11.** Transisi App Router mempertahankan hasil terakhir dan menandai daerah yang diperbarui. Grafik tambahan dimuat ketika pengguna membuka rincian. Otorisasi dan pengambilan data tetap di server.
 
 - **Tahap 12.** Tema Sistem memakai kolom profil yang sudah mendukung nilainya. Filter laporan tetap menerima tanggal opsional. Pengujian pertama menemukan URL font lokal yang tidak dapat dibaca Chromium. Build ulang dengan cermin HTTP loopback untuk 12 berkas Poppins WOFF2 memperbaikinya, tanpa perubahan pada konfigurasi font proyek.
+
+- **Tahap 13.** Uji sentuh memakai emulasi Chromium. Footer diuji pada viewport 320 × 520. Keyboard virtual fisik tidak tersedia. Hasil panen yang sudah tercatat tetap dihitung pada KPI parsial, dengan hari lengkap tetap ditandai untuk grafik dan rasio.

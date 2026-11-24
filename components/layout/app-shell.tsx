@@ -3,7 +3,7 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useId, useState } from "react";
 import { Boxes, ChevronDown, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "next-themes";
@@ -149,19 +149,17 @@ const themeIcons = { light: Sun, dark: Moon, system: Monitor };
 
 function ThemeMenu({ savedTheme }: { savedTheme: Theme }) {
   const { theme, setTheme } = useTheme();
-  const router = useRouter();
   const [pending, setPending] = useState(false);
-  useEffect(() => { setTheme(savedTheme); }, [savedTheme, setTheme]);
+  const applyProfileTheme = useEffectEvent((value: Theme) => setTheme(value));
+  useEffect(() => { applyProfileTheme(savedTheme); }, [savedTheme]);
 
   async function save(value: string) {
     if (!(value === "light" || value === "dark" || value === "system") || value === (theme ?? savedTheme) || pending) return;
     setPending(true);
     try {
       const result = await saveThemeAction(value);
-      if (result.ok) {
-        setTheme(value);
-        router.refresh();
-      } else toast.error(result.message);
+      if (result.ok) setTheme(value);
+      else toast.error(result.message);
     } catch {
       toast.error("Tema gagal disimpan.");
     } finally {

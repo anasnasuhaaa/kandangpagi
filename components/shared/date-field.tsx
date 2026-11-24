@@ -8,11 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { businessDate, businessTimeZone, formatDate, jakartaStart } from "@/lib/format";
-
-const compactDate = new Intl.DateTimeFormat("id-ID", {
-  timeZone: businessTimeZone, day: "numeric", month: "short", year: "numeric",
-});
+import { businessDate, businessTimeZone, formatDate, formatDateShort, jakartaStart } from "@/lib/format";
 
 const labels: Partial<Labels> = {
   labelNav: () => "Navigasi bulan",
@@ -78,7 +74,7 @@ export function DateField({
           <span id={`${id}-value`} className="sr-only">{value ? formatDate(value) : "Pilih tanggal"}</span>
           <span aria-hidden="true" className={selected ? "truncate tabular-nums" : "truncate text-muted-foreground"}
             title={selected ? formatDate(value) : undefined}>
-            {selected ? compactDate.format(selected) : "Pilih tanggal"}
+            {selected ? formatDateShort(value) : "Pilih tanggal"}
           </span>
         </PopoverTrigger>
         <PopoverContent

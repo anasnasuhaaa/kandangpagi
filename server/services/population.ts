@@ -252,7 +252,7 @@ export async function populationPeriodData(store: Store, period: Period) {
     return {
       day, observedBarnsToday, activeBarnIds: [...activeBarnIds], visitedBarns: [...visitedBarns], hens: sum(alive.map(([, position]) => position.alive)), housed: sum([...present].map((id) => baselines.get(id) ?? 0)),
       activeFlocks: alive.length, known: period.barnId ? observedBarns.has(period.barnId) : states.size > 0, deaths, transfers,
-      eggs: sum(attributed.map(({ pieces }) => pieces)), recorded: Boolean(enoughObservations), mixed,
+      eggs: sum(attributed.map(({ pieces }) => pieces)), hasHarvest: attributed.length > 0, recorded: Boolean(enoughObservations), mixed,
       measuredGrams: enoughObservations && attributed.every(({ grams, incomplete }) => grams !== null && !incomplete)
         ? sum(attributed.map(({ grams }) => grams ?? 0)) : null,
     };

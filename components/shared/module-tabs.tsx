@@ -16,7 +16,7 @@ export function ModuleTabs({ path, tab, tabs, applied = {}, children, action, su
 }) {
   const { pending, navigate: push } = usePendingNavigation();
   const mobile = useIsMobile();
-  const [expanded, setExpanded] = useState(false);
+  const [expandedTab, setExpandedTab] = useState<string>();
   function navigate(value: string | null) {
     if (value && value !== tab) push(moduleTabHref(path, value, applied));
   }
@@ -42,7 +42,8 @@ export function ModuleTabs({ path, tab, tabs, applied = {}, children, action, su
         </div>
         {action && <div className="flex min-w-0 flex-wrap items-center gap-2">{action}</div>}
       </div>
-      {summary && <Collapsible.Root className="order-2 min-w-0 md:order-1" open={!collapseSummary || !mobile || expanded} onOpenChange={setExpanded}>
+      {summary && <Collapsible.Root className="order-2 min-w-0 md:order-1" open={!collapseSummary || !mobile || expandedTab === tab}
+        onOpenChange={(expanded) => setExpandedTab(expanded ? tab : undefined)}>
         {collapseSummary && <Collapsible.Trigger render={<Button variant="ghost" className="group min-h-11 px-0 md:hidden" />}>
           Ringkasan <ChevronDown aria-hidden="true" className="group-aria-expanded:rotate-180" />
         </Collapsible.Trigger>}

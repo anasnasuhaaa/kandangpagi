@@ -5,6 +5,7 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/
 import type { ChartPoint, ChartSeries } from "@/lib/domain/dashboard";
 import { formatDate, formatQuantity } from "@/lib/format";
 
+const tick = { fill: "var(--muted-foreground)" };
 const compact = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
 
 export function TrendChart({ title, points, series, unit, bars }: {
@@ -16,8 +17,8 @@ export function TrendChart({ title, points, series, unit, bars }: {
     <Chart accessibilityLayer aria-label={title} data={points} margin={{ left: 0, right: 12, top: 12 }}>
       <CartesianGrid vertical={false} />
       <XAxis dataKey="day" tickFormatter={(day: string) => `${day.slice(8)}/${day.slice(5, 7)}`}
-        tickMargin={8} tickLine={false} axisLine={false} minTickGap={16} />
-      <YAxis width={40} tickFormatter={(value: number) => compact.format(value)} tickLine={false} axisLine={false} />
+        tick={tick} tickMargin={8} tickLine={false} axisLine={false} minTickGap={16} />
+      <YAxis tick={tick} width={40} tickFormatter={(value: number) => compact.format(value)} tickLine={false} axisLine={false} />
       <ChartTooltip filterNull={false} content={({ payload, active, label }) => {
         if (!active || !payload?.length || typeof label !== "string") return null;
         const row = points.find((point) => point.day === label);

@@ -47,7 +47,8 @@ export function DashboardOverview({ period, data, cash, vaccines, role }: {
   const last = timeline.at(-1)!;
   const known = timeline.filter(({ known }) => known);
   const wholeFarm = !period.barnId && !period.flockId;
-  const recorded = points.filter(({ eggs }) => eggs !== null);
+  const recorded = timeline.filter(({ hasHarvest }) => hasHarvest);
+  const completeDays = points.filter(({ eggs }) => eggs !== null).length;
   const dates = { mulai: period.from, akhir: period.to };
   const asOf = formatDate(period.to);
   const populationHref = tableHref("/populasi", { ...dates, tab: "kelompok", kandang: period.barnId ?? "", kelompok: period.flockId ?? "" });
@@ -58,7 +59,7 @@ export function DashboardOverview({ period, data, cash, vaccines, role }: {
       <MetricCard icon={Bird} label="Populasi akhir hari" href={populationHref} value={last.known ? count(last.hens, "ekor") : null} detail={asOf} />
       <MetricCard icon={Egg} label="Panen telur tercatat" href={harvestHref}
         value={recorded.length ? count(recorded.reduce((sum, day) => sum + (day.eggs ?? 0), 0), "butir") : null}
-        detail={`${recorded.length} dari ${points.length} hari tercatat lengkap`} />
+        detail={`${completeDays} dari ${points.length} hari tercatat lengkap`} />
       <MetricCard icon={ChartNoAxesCombined} label="HDP" value={percentage(rates.hdp)}
         help="Hen-Day Production. Jumlah telur, termasuk telur cacat, dibagi jumlah ternak akhir hari pada hari yang tercatat, lalu dikali 100%." />
       <MetricCard icon={ChartNoAxesCombined} label="FCR" value={production.fcr === null ? null : formatQuantity(production.fcr)}
@@ -101,7 +102,7 @@ export function DashboardOverview({ period, data, cash, vaccines, role }: {
           detail={`Masuk ${formatIDR(cash.income)} · Keluar ${formatIDR(cash.expense)}`} />
       </div>
       <ChartCard title="Arus kas harian" description="Pemasukan dan pengeluaran efektif menurut tanggal transaksi."
-        points={cash.chart.hasRecords ? cash.chart.points : []} series={cashSeries} bars tableOnly={!cash.chart.plotSafe} />
+        points={cash.chart.hasRecords ? cash.chart.points : []} series={cashSeries} unit="Rp" bars tableOnly={!cash.chart.plotSafe} />
     </OverviewSection>),
   };
   const order = dashboardSections[role];

@@ -147,7 +147,9 @@ export function LedgerForm({
     const validated = schema.safeParse(payload);
     setMessage("");
     if (!validated.success) {
-      setErrors(z.flattenError(validated.error, (issue) => issue.message).fieldErrors);
+      const issues = z.flattenError(validated.error);
+      setErrors(issues.fieldErrors);
+      setMessage(issues.formErrors[0] ?? "");
       focusFormError(event.currentTarget);
       return;
     }

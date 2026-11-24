@@ -26,7 +26,9 @@ export function useValidatedForm<T, Result>(
     const result = schema.safeParse(raw);
     setMessage("");
     if (!result.success) {
-      setErrors(z.flattenError(result.error).fieldErrors);
+      const issues = z.flattenError(result.error);
+      setErrors(issues.fieldErrors);
+      setMessage(issues.formErrors[0] ?? "");
       focusFormError(form);
       return;
     }

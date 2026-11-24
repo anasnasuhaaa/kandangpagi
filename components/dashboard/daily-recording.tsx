@@ -26,7 +26,7 @@ export function DailyRecording({ data }: { data: Awaited<ReturnType<typeof daily
       detail: `${formatQuantity(ungraded)} butir di gudang`, href: tableHref("/produksi-telur", { akhir: today, tab: "stok", filter: "ungraded" }) },
   ];
 
-  return <Card size="sm">
+  return <Card size="sm" role="region" aria-label="Pencatatan hari ini">
     <CardHeader><CardTitle><h2>Pencatatan hari ini</h2></CardTitle>
       <p className="text-xs text-muted-foreground">{formatDate(today)} WIB · Seluruh peternakan</p>
     </CardHeader>

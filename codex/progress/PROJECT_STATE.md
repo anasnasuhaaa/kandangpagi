@@ -75,3 +75,4 @@
 | 10 Tabel dan paginasi | Selesai | [Laporan](reports/operational/STAGE_10_REPORT.md) |
 | 11 Umpan balik navigasi | Selesai | [Laporan](reports/operational/STAGE_11_REPORT.md) |
 | 12 Navigasi, tema, dan laporan | Selesai | [Laporan](reports/operational/STAGE_12_REPORT.md) |
+| 13 Audit responsif dan aksesibilitas | Selesai | [Laporan](reports/operational/STAGE_13_REPORT.md) |

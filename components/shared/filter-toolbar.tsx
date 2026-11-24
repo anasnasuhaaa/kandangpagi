@@ -6,7 +6,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { datePresets, filterPeriodValid, presetPeriod } from "@/lib/domain/filter-query";
-import { formatDate, shiftBusinessDate } from "@/lib/format";
+import { formatBusinessPeriod, formatDate, shiftBusinessDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -42,6 +42,7 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
   const [opensFromPeriod, setOpensFromPeriod] = useState(false);
 
   const periodText = period && `${period.snapshot ? "Per " : ""}${formatDate(period.snapshot ? period.to : period.from)}${!period.snapshot && period.from !== period.to ? ` – ${formatDate(period.to)}` : ""} WIB`;
+  const visiblePeriod = period && `${period.snapshot ? "Per " : ""}${formatBusinessPeriod(period.snapshot ? period.to : period.from, period.to)}`;
   const customPeriod = period && (period.to !== period.defaultTo || !period.snapshot && period.from !== period.defaultFrom);
   const chips = fields(applied).flatMap((field) => {
     const value = applied[field.name];
@@ -110,9 +111,9 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {searchLabel && <form noValidate onSubmit={submitSearch} className="flex min-w-0 flex-1 basis-52 items-center gap-1" role="search" aria-label={searchLabel}>
         <div className="relative min-w-0 flex-1">
-          <Input id={id} name="cari" type="text" enterKeyHint="search" aria-label={searchLabel} placeholder={searchLabel} className="min-h-11 pr-10 text-base sm:text-sm"
+          <Input id={id} name="cari" type="text" enterKeyHint="search" aria-label={searchLabel} placeholder={searchLabel} className="min-h-11 pr-11 text-base sm:text-sm"
             value={search} onChange={(event) => setSearch(event.target.value)} aria-invalid={Boolean(searchError) || undefined} aria-describedby={searchError ? `${id}-error` : undefined} />
-          {search && <Button type="button" variant="ghost" size="icon-sm" className="absolute inset-y-0 right-0.5 my-auto" aria-label="Hapus pencarian"
+          {search && <Button type="button" variant="ghost" size="icon-sm" className="absolute inset-y-0 right-0.5 my-auto size-10" aria-label="Hapus pencarian"
             onClick={() => { setSearch(""); setSearchError(""); document.getElementById(id)?.focus(); if (applied.cari) apply({ ...applied, cari: "" }); }}>
             <X aria-hidden="true" />
           </Button>}
@@ -124,12 +125,12 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
         if (range) apply({ ...applied, ...range });
         else { setOpensFromPeriod(true); changeOpen(true); }
       }}>
-        <SelectTrigger ref={periodRef} aria-label={`Periode · ${periodText}`} className="min-h-11 min-w-0 max-w-full">
-          <CalendarDays aria-hidden="true" className="size-4 shrink-0" /><span className="truncate">{periodText}</span>
+        <SelectTrigger ref={periodRef} aria-label={`Periode · ${periodText}`} className="h-auto min-h-11 min-w-0 max-w-full">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0" /><span className="text-left whitespace-normal">{visiblePeriod}</span>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>{datePresets.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
       </Select>}
-      {period?.snapshot && <span className="text-sm text-muted-foreground">{periodText}</span>}
+      {period?.snapshot && <span className="text-sm text-muted-foreground">{visiblePeriod}</span>}
       {(period || fields(applied).length > 0) && (mobile
         ? <Sheet open={open} onOpenChange={changeOpen}>
           <SheetTrigger render={filterTrigger}>{filterLabel}</SheetTrigger>

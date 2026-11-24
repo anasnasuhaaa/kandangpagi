@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export { tableColumn, type DataColumn };
 
-export const detailsColumn = tableColumn("details", "Rincian");
+export const detailsColumn = tableColumn("details", "Detail");
 export const actionColumn = tableColumn("actions", "Tindakan", "actions");
 
 type Sorting = { current?: TableSort } & (

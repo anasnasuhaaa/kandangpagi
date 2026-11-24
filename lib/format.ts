@@ -10,6 +10,10 @@ const localDate = new Intl.DateTimeFormat("id-ID", {
   timeZone: businessTimeZone,
   dateStyle: "long",
 });
+const shortDate = new Intl.DateTimeFormat("id-ID", {
+  timeZone: businessTimeZone, day: "numeric", month: "short", year: "numeric",
+});
+const dayMonth = new Intl.DateTimeFormat("id-ID", { timeZone: businessTimeZone, day: "numeric", month: "short" });
 const idr = new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",
@@ -23,6 +27,17 @@ export function businessDate(at = new Date()) {
 
 export function formatDate(date: string) {
   return localDate.format(new Date(`${date}T00:00:00+07:00`));
+}
+
+export function formatDateShort(date: string) {
+  return shortDate.format(jakartaStart(date));
+}
+
+export function formatBusinessPeriod(from: string, to: string) {
+  const end = formatDateShort(to);
+  if (from === to) return `${end} WIB`;
+  const start = from.slice(0, 4) === to.slice(0, 4) ? dayMonth.format(jakartaStart(from)) : formatDateShort(from);
+  return `${start} – ${end} WIB`;
 }
 
 export function formatIDR(value: number | bigint) {

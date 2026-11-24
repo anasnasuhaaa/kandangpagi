@@ -61,7 +61,7 @@ export function MetricCard({ label, value, detail, icon: Icon, tone = "neutral",
   compact?: boolean; help?: string; href?: string; wide?: boolean;
 }) {
   const unavailable = value == null || ["Data belum lengkap", "Belum ada data", "Belum ada catatan", "Belum ada pencatatan"].includes(String(value));
-  const explanation = typeof value === "string" ? value : detail ?? "Data belum lengkap";
+  const explanation = typeof value === "string" ? value : "Data belum lengkap";
   return <Card size={compact ? "sm" : "default"} className={cn("relative min-w-0", wide && "min-[350px]:col-span-2 md:col-span-1", href && "focus-within:ring-primary hover:ring-primary/50")}>
     <CardContent>
       <div className="flex min-w-0 items-start gap-2">
@@ -77,8 +77,9 @@ export function MetricCard({ label, value, detail, icon: Icon, tone = "neutral",
         </Popover>}
       </div>
       <div className="mt-1 wrap-anywhere text-lg leading-snug font-semibold tracking-tight tabular-nums sm:text-xl">{unavailable ? "—" : value}</div>
-      {unavailable && <p className="text-xs/5 text-muted-foreground">{explanation}</p>}
-      {detail && (!unavailable || explanation !== detail) && <p className="mt-0.5 wrap-anywhere text-xs/5 text-muted-foreground">{detail}</p>}
+      {(unavailable || detail) && <p className="mt-0.5 wrap-anywhere text-xs/5 text-muted-foreground">
+        {unavailable ? [explanation, detail !== explanation ? detail : undefined].filter(Boolean).join(" · ") : detail}
+      </p>}
     </CardContent>
   </Card>;
 }

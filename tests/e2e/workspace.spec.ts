@@ -7,6 +7,8 @@ import { rateLimit, resellerSpaces } from "../../db/schema";
 import { businessDate, formatDate, formatIDR, shiftBusinessDate } from "../../lib/format";
 import { createAuth } from "../../server/auth/config";
 import { buyFeed, createFeedProduct } from "../../server/services/feed";
+import { dailyOperations } from "../../server/services/operations";
+import { executeVaccination, scheduleVaccination } from "../../server/services/health";
 import { postCash } from "../../server/services/finance";
 import { addMovement, createBarn, createFlock } from "../../server/services/population";
 import { testDatabaseUrl } from "../integration/test-database";
@@ -198,7 +200,9 @@ test("aksesibilitas warna dan struktur di tema terang dan gelap", async ({ page 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page);
-  for (const theme of ["light", "dark"]) {
+  await selectTheme(page, "Sistem");
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator("html")).toHaveClass(new RegExp(theme));
     await page.addScriptTag({ content: axe.source });
     const results = await page.evaluate(async () => {
@@ -207,7 +211,6 @@ test("aksesibilitas warna dan struktur di tema terang dan gelap", async ({ page 
       return engine.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
     });
     expect(results.violations, theme).toEqual([]);
-    await selectTheme(page, theme === "light" ? "Gelap" : "Sistem");
   }
 });
 
@@ -338,7 +341,7 @@ test("pencatatan kandang, kelompok, dan kematian dari ponsel", async ({ page }) 
   await flock.getByLabel("Alasan penempatan").fill("Penerimaan kelompok baru");
   await flock.getByRole("button", { name: "Simpan kelompok" }).click();
   await expect(flock).toBeHidden();
-  await expect(page.getByText("75 ekor")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Kelompok ternak" }).getByRole("row").filter({ hasText: "Kelompok Uji" }).getByRole("cell", { name: "75", exact: true })).toHaveCount(2);
 
   await openModuleTab(page, "Mutasi");
   await page.getByRole("button", { name: "Catat mutasi" }).click();
@@ -349,7 +352,8 @@ test("pencatatan kandang, kelompok, dan kematian dari ponsel", async ({ page }) 
   await move.getByLabel("Alasan mutasi").fill("Kematian tercatat pagi ini");
   await move.getByRole("button", { name: "Simpan mutasi" }).click();
   await expect(move).toBeHidden();
-  await expect(page.getByText("70 ekor", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ringkasan", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Ringkasan populasi" }).getByText("70 ekor", { exact: true })).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Tren populasi" })).toBeVisible();
   await expect(page.getByText("70 ekor", { exact: true })).toBeVisible();
@@ -374,7 +378,7 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
 
   async function choose(dialog: ReturnType<Page["getByRole"]>, label: string, option: string | RegExp) {
     await dialog.getByRole("combobox", { name: label, exact: true }).click();
-    await page.locator('[data-slot="select-content"][data-open]').getByRole("option", { name: option }).click({ timeout: 10_000 });
+    await page.getByRole("option", { name: option }).click({ timeout: 10_000 });
   }
   async function confirm(dialog: ReturnType<Page["getByRole"]>) {
     await dialog.getByRole("button", { name: "Periksa dan lanjutkan" }).click();
@@ -384,10 +388,10 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
 
   await page.goto("/pakan?tab=masuk");
   await expect(page.getByRole("heading", { name: "Aktivitas Pakan" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Jenis aktivitas" })).toContainText("Pakan Masuk");
+  await expect(page.getByRole("button", { name: "Hapus filter Jenis aktivitas · Pakan Masuk" })).toBeVisible();
   await page.getByRole("link", { name: "Buka Jenis Pakan" }).click();
   await expect(page.getByRole("heading", { name: "Jenis Pakan", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Dari tanggal/ })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: /^Periode/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Tambah jenis pakan" }).click();
   const product = page.getByRole("dialog", { name: "Tambah jenis pakan" });
   await product.getByLabel("Kode pakan").fill("P-UJI");
@@ -413,7 +417,7 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
   await issue.getByLabel("Berat (kg)").fill("20");
   await confirm(issue);
   await expect(activity.getByRole("cell", { name: "Kirim ke Kandang" })).toBeVisible();
-  const filters = page.getByRole("form", { name: "Filter catatan" });
+  const filters = await openFilters(page);
   await choose(filters, "Jenis aktivitas", "Kirim ke Kandang");
   await choose(filters, "Pakan", "P-UJI · Pakan Uji");
   await filters.getByRole("button", { name: "Terapkan filter" }).click();
@@ -433,8 +437,8 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
   await measure.click();
   await page.getByRole("menuitem", { name: "Catat sisa harian" }).click();
   const close = page.getByRole("dialog", { name: "Catat sisa harian" });
-  await expect(close.getByRole("combobox", { name: "Pakan", exact: true })).toContainText("P-UJI · Pakan Uji");
-  await expect(close.getByRole("combobox", { name: "Kandang", exact: true })).toContainText("Kandang Produksi Uji");
+  await expect(close.getByRole("combobox", { name: "Pakan", exact: true })).toHaveValue("P-UJI · Pakan Uji");
+  await expect(close.getByRole("combobox", { name: "Kandang", exact: true })).toHaveValue("Kandang Produksi Uji");
   await close.getByLabel("Sisa terukur (kg)").fill("4");
   await close.getByRole("button", { name: "Simpan pencatatan" }).click();
   await expect(close).toBeHidden();
@@ -505,10 +509,11 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
   await sale.getByLabel("Jumlah (butir)").fill("25");
   await sale.getByLabel("Harga per butir (Rp)").fill("1.000");
   await sale.getByLabel("Pembayaran diterima (Rp)").fill("25.000");
-  await expect(sale.getByText(/Total penjualan: Rp/)).toBeVisible();
+  await expect(sale.getByText(`Total penjualan ${formatIDR(25000)}`, { exact: true })).toBeVisible();
   await confirm(sale);
   const sold = page.getByRole("table", { name: "Penjualan" }).getByRole("row").filter({ hasText: "25 butir" });
   await expect(sold.getByText("Coklat", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ringkasan", exact: true }).click();
   await expect(page.getByText(/Coklat 45 · Putih 20 · Cacat 10/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -1034,4 +1039,118 @@ test("filter navigation keeps prior table visible while the applied rows update"
   await expect(page).toHaveURL((url) => url.searchParams.get("cari") === "pencarian tertunda");
   await expect(panel.locator(":scope > [aria-busy]")).toHaveAttribute("aria-busy", "false");
   await expect(panel.getByText("Tidak ada hasil yang cocok")).toBeVisible();
+});
+
+test("pencatatan cepat, grafik berisi data, dan panel perhatian melalui sentuhan", async ({ browser }, testInfo) => {
+  const screen = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+  const page = await screen.newPage();
+  const { client, db } = connectDatabase(testDatabaseUrl());
+  try {
+    await signIn(page);
+    await selectTheme(page, "Sistem");
+    await expect(page.locator("html")).toContainClass("dark");
+    const today = businessDate();
+    const yesterday = shiftBusinessDate(today, -1);
+    const cookie = (await screen.cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
+    const headers = new Headers({ cookie });
+    const suffix = randomUUID().slice(0, 6).toUpperCase();
+    const barnName = "Kandang dengan nama panjang untuk uji sentuh";
+    const barn = await createBarn(headers, { requestKey: randomUUID(), name: barnName, code: `TOUCH-${suffix}`, location: "" }, db);
+    const flock = await createFlock(headers, { requestKey: randomUUID(), businessDate: yesterday, code: `FL-${suffix}`,
+      name: "Kelompok uji sentuh", barnId: barn.id, kind: "arrival", count: "75", age: "80",
+      origin: "Pemasok sintetis", reason: "Uji pencatatan cepat",
+    }, db);
+    const plan = await scheduleVaccination(headers, {
+      requestKey: randomUUID(), businessDate: today, barnId: barn.id, flockId: flock.id,
+      vaccine: "Jadwal uji sentuh", dueDate: today, note: "",
+    }, db);
+    const before = await dailyOperations(headers, db);
+    await page.goto(`/dashboard?mulai=${yesterday}&akhir=${yesterday}`);
+    const coverage = page.getByRole("region", { name: "Pencatatan hari ini" });
+    await expect(coverage).toContainText(formatDate(today));
+    await expect(coverage).toContainText(`${before.harvest.recorded} dari ${before.harvest.expected} kandang`);
+    const attention = page.getByRole("button", { name: /^Perlu perhatian ·/ });
+    await attention.tap();
+    const attentionPanel = page.getByRole("dialog", { name: "Perlu perhatian" });
+    await expect(attentionPanel.getByRole("link", { name: /Vaksin dijadwalkan hari ini/ })).toBeVisible();
+    await attentionPanel.getByRole("button", { name: "Tutup" }).tap();
+
+    const quick = page.getByRole("region", { name: "Pencatatan cepat" }).getByRole("link", { name: "Catat panen" });
+    await quick.tap();
+    const harvest = page.getByRole("dialog", { name: "Catat panen telur" });
+    await expect(harvest).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === "/produksi-telur" && !url.searchParams.has("catat"));
+    const barnChoice = harvest.getByRole("combobox", { name: "Kandang", exact: true });
+    await barnChoice.tap();
+    await barnChoice.fill("nama panjang");
+    await page.getByRole("option", { name: barnName, exact: true }).tap();
+    await harvest.getByRole("combobox", { name: "Asal panen" }).tap();
+    await page.getByRole("option", { name: "Panen campuran kandang" }).tap();
+    await harvest.getByLabel("Jumlah panen (butir)").fill("0");
+    await harvest.getByLabel("Berat aktual (kg)").fill("0");
+    await harvest.getByRole("button", { name: "Simpan pencatatan" }).tap();
+    await expect(harvest).toBeHidden();
+    await expect.poll(async () => (await dailyOperations(headers, db)).harvest.recorded).toEqual(before.harvest.recorded + 1);
+    await page.reload();
+    await expect(harvest).toBeHidden();
+
+    await executeVaccination(headers, { requestKey: randomUUID(), businessDate: today, scheduleId: plan.id, outcome: "Pelaksanaan sintetis", note: "" }, db);
+    await page.goto(`/dashboard?mulai=${yesterday}&akhir=${today}`);
+    await expect(coverage).toContainText(`${before.harvest.recorded + 1} dari ${before.harvest.expected} kandang`);
+    await expect(page.getByRole("heading", { name: "Tren populasi" })).toBeVisible();
+    await expect(page.locator(".recharts-surface").first()).toBeVisible();
+    await attention.tap();
+    await expect(attentionPanel.getByRole("link", { name: /Vaksin dijadwalkan hari ini/ })).toHaveCount(0);
+    await attentionPanel.getByRole("button", { name: "Tutup" }).tap();
+    await page.screenshot({ path: testInfo.outputPath("dashboard-mobile-gelap.png"), fullPage: true });
+
+    for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).toContainClass("light");
+    await page.screenshot({ path: testInfo.outputPath("dashboard-desktop-terang.png"), fullPage: true });
+    await page.addScriptTag({ content: axe.source });
+    const chartAudit = await page.evaluate(async () => {
+      const engine = (window as Window & { axe?: typeof axe }).axe;
+      if (!engine) throw new Error("Axe gagal dimuat");
+      return engine.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
+    });
+    expect(chartAudit.violations).toEqual([]);
+    await page.goto("/laporan");
+    const sections = page.getByRole("navigation", { name: "Bagian laporan" });
+    const anchor = await sections.getByRole("link").first().getAttribute("href");
+    expect(anchor).toMatch(/^#bagian-/);
+    await sections.getByRole("link").first().click();
+    await expect(page.locator(anchor!)).toBeInViewport();
+  } finally {
+    await client.end();
+    await screen.close();
+  }
+});
+
+test("preset periode WIB bertahan saat pindah tab, batalkan draf, dan reset", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  const today = businessDate();
+  const from = shiftBusinessDate(today, -6);
+  await page.goto("/produksi-telur?tab=panen");
+  await page.getByRole("combobox", { name: /^Periode/ }).click();
+  await page.getByRole("option", { name: "7 hari terakhir" }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("mulai") === from && url.searchParams.get("akhir") === today);
+  await openModuleTab(page, "Sortir");
+  await expect(page).toHaveURL((url) => url.searchParams.get("mulai") === from && url.searchParams.get("tab") === "sortir");
+  const applied = page.url();
+  const filters = await openFilters(page);
+  await filters.getByRole("button", { name: /^Tanggal akhir \(WIB\)/ }).click();
+  const calendar = page.getByRole("dialog", { name: "Kalender Tanggal akhir (WIB)" });
+  await calendarDay(calendar, shiftBusinessDate(today, -1)).click();
+  await filters.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(page).toHaveURL(applied);
+  await page.getByRole("button", { name: "Reset filter", exact: true }).click();
+  await expect(page).toHaveURL((url) => !url.searchParams.has("mulai") && url.searchParams.get("tab") === "sortir");
+  await page.goBack();
+  await expect(page).toHaveURL(applied);
 });
