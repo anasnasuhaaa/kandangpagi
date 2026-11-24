@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Boxes, Wallet } from "lucide-react";
+import { QuickRecording } from "@/components/shared/quick-recording";
 import { ChartCard } from "@/components/shared/chart-card";
 import { MetricCard, metricGrid } from "@/components/shared/module";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,10 +9,11 @@ import { tableHref } from "@/lib/domain/table-sort";
 import { datesBetween, formatDate, formatIDR, formatQuantity } from "@/lib/format";
 import type { resellerView } from "@/server/services/reseller";
 
-export function ResellerOverview({ data, period, stockHome }: {
+export function ResellerOverview({ data, period, stockHome, today }: {
   data: Awaited<ReturnType<typeof resellerView>>;
   period: { from: string; to: string };
   stockHome: boolean;
+  today: string;
 }) {
   const dates = { mulai: period.from, akhir: period.to };
   const sold = new Map<string, number>();
@@ -41,8 +43,8 @@ export function ResellerOverview({ data, period, stockHome }: {
       <MetricCard wide icon={Wallet} href={stockHome ? to("kas") : undefined} label="Saldo kas" value={formatIDR(data.finance.balance)} detail={asOf} />
     </div>
     {stockHome && <>
+      <QuickRecording today={today} actions={["reseller-masuk", ...(period.to === today && Object.values(data.balances).some((balance) => balance > 0) ? ["reseller-jual" as const] : []), "reseller-kas"]} />
       <nav aria-label="Tautan reseller" className="flex flex-wrap gap-2">
-        <Link href={to("masuk")} className={buttonVariants({ variant: "outline" })}>Stok masuk</Link>
         <Link href={tableHref("/laporan", { ...dates, jenis: "reseller" })} className={buttonVariants({ variant: "outline" })}>Lihat laporan usaha</Link>
       </nav>
       <details className="rounded-xl border bg-card p-3">

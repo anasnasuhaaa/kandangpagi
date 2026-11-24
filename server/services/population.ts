@@ -242,13 +242,14 @@ export async function populationPeriodData(store: Store, period: Period) {
       (!period.flockId || harvest.flockId === period.flockId || (!harvest.flockId && visitedBarns.has(harvest.barnId))));
     const mixed = relevantHarvests.some(({ flockId }) => !flockId);
     const attributed = relevantHarvests.filter(({ flockId }) => !period.flockId || flockId === period.flockId);
-    const enoughObservations = attributed.length > 0 && (period.flockId || [...activeByBarn].every(([id, groups]) => {
+    const observedBarnsToday = [...activeByBarn].filter(([id, groups]) => {
       const barnHarvests = attributed.filter((row) => row.barnId === id);
       return barnHarvests.some((row) => row.flockId === null)
         || [...groups].every((group) => barnHarvests.some((row) => row.flockId === group));
-    }));
+    }).length;
+    const enoughObservations = attributed.length > 0 && (period.flockId || observedBarnsToday === activeByBarn.size);
     return {
-      day, activeBarnIds: [...activeBarnIds], visitedBarns: [...visitedBarns], hens: sum(alive.map(([, position]) => position.alive)), housed: sum([...present].map((id) => baselines.get(id) ?? 0)),
+      day, observedBarnsToday, activeBarnIds: [...activeBarnIds], visitedBarns: [...visitedBarns], hens: sum(alive.map(([, position]) => position.alive)), housed: sum([...present].map((id) => baselines.get(id) ?? 0)),
       activeFlocks: alive.length, known: period.barnId ? observedBarns.has(period.barnId) : states.size > 0, deaths, transfers,
       eggs: sum(attributed.map(({ pieces }) => pieces)), recorded: Boolean(enoughObservations), mixed,
       measuredGrams: enoughObservations && attributed.every(({ grams, incomplete }) => grams !== null && !incomplete)

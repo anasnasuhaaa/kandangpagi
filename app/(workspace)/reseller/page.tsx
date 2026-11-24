@@ -1,7 +1,9 @@
+import { RecordingIntentScope } from "@/components/shared/recording-intent";
+import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
 import { tableColumn as col, type DataColumn } from "@/components/shared/data-table";
 import type { Metadata } from "next";
-import { ArrowDownLeft, ArrowUpRight, Boxes, CircleDollarSign, History, PackageOpen, SlidersHorizontal, Store } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CircleDollarSign, History, PackageOpen, SlidersHorizontal, Store } from "lucide-react";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -53,15 +55,19 @@ async function ResellerContent({ searchParams }: Props) {
   const today = businessDate();
   const action = tab === "stok" ? <ResellerStockAdjustmentForm today={today} /> :
     tab === "masuk" || tab === "penjualan" ? <ResellerTradeForm today={query.to} units={data.units} sale={tab === "penjualan"} /> :
-    tab === "kas" ? <div className="flex flex-wrap gap-2">{!data.finance.opening && <ResellerCashForm today={today} opening />}<ResellerCashForm today={today} /></div> :
+    tab === "kas" ? <div className="flex flex-wrap gap-2">{!data.finance.opening && <ResellerCashForm today={today} opening />}
+      {canOpenRecording(raw.catat, path, tab, "reseller-kas") ? <RecordingIntentScope intent="reseller-kas"><ResellerCashForm today={today} /></RecordingIntentScope> : <ResellerCashForm today={today} />}</div> :
     <UnitDefinitionForm today={today} />;
+  const quickTrade = tab === "masuk" ? "reseller-masuk" : "reseller-jual";
+  const contextualAction = canOpenRecording(raw.catat, path, tab, quickTrade)
+    ? <RecordingIntentScope intent={quickTrade}>{action}</RecordingIntentScope> : action;
   const rows = resellerRows(data, tab, today);
   const choices = tab === "kas" ? Object.entries(cashPresentation).map(([value, { label }]) => ({ value, label })) :
     tab === "satuan" ? [{ value: "active", label: "Aktif" }, { value: "inactive", label: "Nonaktif" }, { value: "past", label: "Versi lama" }] :
     categories.map((value) => ({ value, label: category(value) }));
   return <>
     <ModuleHeader title="Reseller" description="Kelola stok, penjualan, satuan kemasan dan kas usaha reseller Anda." icon={Store} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={action} collapseSummary={tab !== tabs[0].value} summary={<ResellerOverview data={data} period={query} stockHome={tab === "stok"} />
+    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={<ResellerOverview data={data} period={query} today={today} stockHome={tab === "stok"} />
     }>
       <div className="space-y-4">
         {tab === "stok" && <LedgerTable path={path} tab={tab} label="Saldo stok per kategori" query={{ ...query, page: 1, sort: ledgerQuery(raw, "saldo").sort }} scope="saldo"

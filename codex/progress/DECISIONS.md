@@ -180,3 +180,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 05.** HHP tetap metrik khusus kelompok. Grafik kas memakai satu skala IDR dan tabel nominal eksak. Komposisi stok memperlihatkan setiap kategori dengan label dan proporsi.
 
 - **Tahap 06.** Komposisi farm dibagi melalui satu kebijakan urutan. Tampilan Reseller hanya memakai proyeksi resellerView yang sudah dibatasi ruang kerja sesi, termasuk faktor konversi yang tersimpan.
+
+- **Tahap 07.** Cakupan panen memakai kandang dengan kelompok yang hadir. Sisa memakai pasangan kandang dan pakan yang dihasilkan rekonsiliasi. Distribusi hanya menunjukkan jumlah catatan. Intent UI dikonsumsi sekali dari URL setelah otorisasi dan kondisi formulir terpenuhi.

@@ -1,3 +1,5 @@
+import { RecordingIntentScope } from "@/components/shared/recording-intent";
+import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
 import { tableColumn as col } from "@/components/shared/data-table";
 import type { Metadata } from "next";
@@ -41,7 +43,7 @@ type FeedFormOptions = {
   products: { value: string; label: string }[];
   barns: { value: string; label: string }[];
 };
-type SectionProps = { data: View; query: Query; role: Role; forms: FeedFormOptions };
+type SectionProps = { data: View; query: Query; role: Role; forms: FeedFormOptions; intent: unknown };
 
 export default function Page(props: Props) {
   return <Suspense fallback={<ModuleSkeleton />}><FeedContent {...props} /></Suspense>;
@@ -61,7 +63,7 @@ async function FeedContent({ searchParams }: Props) {
     products: data.products.filter(({ active }) => active).map(({ id, code, name }) => ({ value: id, label: `${code} · ${name}` })),
     barns: data.barns.filter(({ active }) => active).map(({ id, name }) => ({ value: id, label: name })),
   };
-  const props = { data, query, role: actor.role, forms };
+  const props = { data, query, role: actor.role, forms, intent: raw.catat };
   if (section === "aktivitas") {
     const kind = activityKindSchema.parse(tab === "aktivitas" ? raw.jenis : tab);
     return <ActivitySection {...props} kind={kind} />;
@@ -89,7 +91,7 @@ function ProductSection({ data, query, administrator }: { data: View; query: Que
   </>;
 }
 
-function ActivitySection({ data, query, role, forms, kind }: SectionProps & { kind: z.infer<typeof activityKindSchema> }) {
+function ActivitySection({ data, query, role, forms, kind, intent }: SectionProps & { kind: z.infer<typeof activityKindSchema> }) {
   const administrator = role === "administrator";
   const operator = administrator || role === "abk";
   const stockChoices = forms.products.map((choice) => ({
@@ -126,11 +128,15 @@ function ActivitySection({ data, query, role, forms, kind }: SectionProps & { ki
     });
   }
 
+  const purchase = <FeedPurchaseForm {...forms} triggerVariant={primary === "masuk" ? "default" : "outline"} />;
+  const issue = <FeedIssueForm {...forms} products={stockChoices} triggerVariant={primary === "keluar" ? "default" : "outline"} />;
   return <>
     <ModuleHeader title={activityPage.label} description="Catat pembelian yang masuk gudang, pengiriman ke kandang, atau hasil campuran. Telusuri semuanya dalam satu riwayat." icon={Boxes}
       action={operator && forms.products.length > 0 && <div className="flex shrink-0 flex-wrap gap-2 sm:max-w-64">
-        {administrator && <FeedPurchaseForm {...forms} triggerVariant={primary === "masuk" ? "default" : "outline"} />}
-        {forms.barns.length > 0 && <FeedIssueForm {...forms} products={stockChoices} triggerVariant={primary === "keluar" ? "default" : "outline"} />}
+        {administrator && (canOpenRecording(intent, path, "aktivitas", "pembelian", kind)
+          ? <RecordingIntentScope intent="pembelian">{purchase}</RecordingIntentScope> : purchase)}
+        {forms.barns.length > 0 && (canOpenRecording(intent, path, "aktivitas", "distribusi", kind)
+          ? <RecordingIntentScope intent="distribusi">{issue}</RecordingIntentScope> : issue)}
         {forms.products.length >= 3 && outputChoices.length > 0 && <FeedMixForm today={forms.today} products={stockChoices} outputs={outputChoices}
           triggerVariant={primary === "campuran" ? "default" : "outline"} />}
       </div>} />
@@ -149,7 +155,7 @@ function ActivitySection({ data, query, role, forms, kind }: SectionProps & { ki
   </>;
 }
 
-function StockSection({ data, query, role, forms, view }: SectionProps & { view: "stok" | "sisa" | "penyesuaian" }) {
+function StockSection({ data, query, role, forms, view, intent }: SectionProps & { view: "stok" | "sisa" | "penyesuaian" }) {
   const administrator = role === "administrator";
   const operator = administrator || role === "abk";
   const warehouse = data.balances.filter(({ barnId }) => barnId === null).reduce((sum, row) => sum + row.grams, 0);
@@ -174,7 +180,7 @@ function StockSection({ data, query, role, forms, view }: SectionProps & { view:
 
   return <>
     <ModuleHeader title={stockPage.label} description="Lihat posisi gudang dan kandang. Timbang sisa pakan di akhir hari agar pemakaian bisa dihitung." icon={Boxes}
-      action={action} />
+      action={canOpenRecording(intent, path, view, "sisa") && action ? <RecordingIntentScope intent="sisa">{action}</RecordingIntentScope> : action} />
     <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan stok pakan">
       <MetricCard icon={Warehouse} label="Stok gudang" value={data.products.length ? mass(warehouse) : "Belum ada jenis pakan"} detail={summary} />
       <MetricCard icon={House} label="Sisa terukur di kandang" value={daily.length && measured.length === daily.length

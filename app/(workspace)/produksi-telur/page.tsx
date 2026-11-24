@@ -1,3 +1,5 @@
+import { RecordingIntentScope } from "@/components/shared/recording-intent";
+import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { tableColumn as col, type DataColumn } from "@/components/shared/data-table";
 import type { Metadata } from "next";
 import { ArrowDownToLine, Boxes, Egg, ListFilter, Scale, ShoppingBasket, SlidersHorizontal } from "lucide-react";
@@ -68,6 +70,10 @@ async function EggContent({ searchParams }: Props) {
     tab === "sortir" && operator && lots.length ? <GradeForm today={today} lots={lots} /> :
     tab === "penjualan" && administrator ? <SaleForm today={today} categories={saleCategories} /> :
     tab === "stok" && operator ? <EggAdjustmentForm today={today} lots={lots} administrator={administrator} /> : null;
+
+  const recording = tab === "sortir" ? "sortir" : "panen";
+  const contextualAction = action && canOpenRecording(raw.catat, path, tab, recording)
+    ? <RecordingIntentScope intent={recording}>{action}</RecordingIntentScope> : action;
   const inPeriod = data.harvests.filter(({ current, day }) => current && day >= query.from);
   const measured = inPeriod.length && inPeriod.every(({ grams, incomplete }) => grams !== null && !incomplete);
   const { rows, columns } = eggRows(data, tab, actor.role !== "abk");
@@ -77,7 +83,7 @@ async function EggContent({ searchParams }: Props) {
 
   return <>
     <ModuleHeader title="Produksi Telur" description="Catat panen aktual, sortir per lot, stok kategori dan penjualan lunas." icon={Egg} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={action} collapseSummary={tab !== tabs[0].value} summary={
+    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={
       <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan produksi telur">
         <MetricCard icon={Egg} label="Panen tercatat" value={inPeriod.length ? pieces(inPeriod.reduce((sum, row) => sum + row.pieces, 0)) : "Data belum lengkap"} detail="Seluruh telur termasuk Cacat" />
         <MetricCard icon={Scale} label="Berat panen terukur" value={measured ? `${formatQuantity(inPeriod.reduce((sum, row) => sum + (row.grams ?? 0), 0) / 1000)} kg` : "Data belum lengkap"} detail="Dalam periode terpilih" />

@@ -1,3 +1,5 @@
+import { RecordingIntentScope } from "@/components/shared/recording-intent";
+import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
 import { tableColumn as col, type DataColumn } from "@/components/shared/data-table";
 import type { Metadata } from "next";
@@ -47,13 +49,17 @@ async function HealthContent({ searchParams }: Props) {
     tab === "jadwal" && barns.length ? <VaccinePlanForm {...props} /> :
     tab === "pelaksanaan" && schedules.length ? <VaccineExecutionForm today={today} staff={staff} schedules={schedules} /> :
     tab === "karantina" && barns.length && flocks.length ? <QuarantineForm {...props} /> : null;
+
+  const recording = "kesehatan";
+  const contextualAction = action && canOpenRecording(raw.catat, path, tab, recording)
+    ? <RecordingIntentScope intent={recording}>{action}</RecordingIntentScope> : action;
   const { rows, columns } = healthRows(data, tab, query.from, operator, today);
   const filterOptions = tab === "jadwal" ? Object.entries(vaccinePresentation).map(([value, { label }]) => ({ value, label })) :
     tab === "kejadian" ? Object.entries(incidentPresentation).map(([value, { label }]) => ({ value, label })) : barns;
   const overdue = data.schedules.filter(({ status }) => status === "overdue").length;
   return <>
     <ModuleHeader title="Kesehatan & Vaksin" description="Pantau kejadian kesehatan, jadwal dan pelaksanaan vaksin, serta periode karantina." icon={Activity} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={action} summary={
+    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} summary={
       <section aria-label="Ringkasan kesehatan" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={Activity} label="Kejadian aktif" value={data.incidents.filter(({ data }) => data.status !== "resolved").length} detail={formatDate(query.to)} />
         <MetricCard icon={Syringe} tone="info" label="Vaksin mendatang" value={data.schedules.filter(({ status }) => status === "upcoming" || status === "today").length} />

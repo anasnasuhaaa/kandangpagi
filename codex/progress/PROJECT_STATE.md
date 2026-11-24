@@ -69,3 +69,4 @@
 | 04 Model dan grafik | Selesai | [Laporan](reports/operational/STAGE_04_REPORT.md) |
 | 05 Hierarki dashboard | Selesai | [Laporan](reports/operational/STAGE_05_REPORT.md) |
 | 06 Ringkasan per peran | Selesai | [Laporan](reports/operational/STAGE_06_REPORT.md) |
+| 07 Pencatatan cepat dan harian | Selesai | [Laporan](reports/operational/STAGE_07_REPORT.md) |

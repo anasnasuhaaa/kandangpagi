@@ -6,6 +6,9 @@ import { eq } from "drizzle-orm";
 import { connectDatabase } from "../../db";
 import { eggHarvests, farmEvents, flocks } from "../../db/schema";
 import { businessDate, jakartaStart, shiftBusinessDate } from "../../lib/format";
+import { directCorrection } from "../../server/services/corrections";
+import { harvestEggs } from "../../server/services/eggs";
+import { dailyOperations } from "../../server/services/operations";
 import { addMovement, cancelMovement, createBarn, createFlock, populationDashboard, populationPage, setBarnStatus } from "../../server/services/population";
 import { fixtureActor } from "./fixtures";
 import { testDatabaseUrl } from "./test-database";
@@ -121,4 +124,22 @@ test("dated population ledger, corrections and role boundaries", async (t) => {
     assert.equal(byActor.total, counts.length);
     await assert.rejects(populationPage(reseller.headers, { ...input, page: 1 }, db), /tidak memiliki akses/);
   });
+  await t.test("today's coverage counts a recorded zero and excludes a canceled observation", async () => {
+    const before = await dailyOperations(operator.headers, db);
+    assert.ok(before.harvest.expected >= 2);
+    assert.ok(before.actions.includes("panen"));
+    assert.ok(!before.actions.includes("pemasukan"));
+    await assert.rejects(dailyOperations(owner.headers, db), /tidak memiliki akses/);
+    await assert.rejects(dailyOperations(reseller.headers, db), /tidak memiliki akses/);
+    const zero = await harvestEggs(operator.headers, {
+      requestKey: randomUUID(), businessDate: today, barnId: barnA, flockId,
+      attribution: "flock", count: "0", weighed: "0", massStatus: "complete", note: "",
+    }, db);
+    const recorded = await dailyOperations(operator.headers, db);
+    assert.equal(recorded.harvest.recorded, before.harvest.recorded + 1);
+    assert.equal(recorded.harvest.expected, before.harvest.expected);
+    await directCorrection(admin.headers, { id: zero.id, requestKey: randomUUID(), proposed: "cancel", reason: "Observasi uji dibatalkan" }, db);
+    assert.deepEqual((await dailyOperations(operator.headers, db)).harvest, before.harvest);
+  });
+
 });

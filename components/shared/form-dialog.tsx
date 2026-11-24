@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useRecordingIntent } from "./recording-intent";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
@@ -24,7 +25,21 @@ export function FormDialog({
 }) {
   const isMobile = useIsMobile();
   const rowAction = useRowAction();
-  const trigger = <Button variant={triggerVariant} className="min-h-11 max-w-full whitespace-normal sm:min-h-10" />;
+  const intent = useRecordingIntent();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!intent) return;
+    const frame = requestAnimationFrame(() => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("catat") !== intent || !button.current) return;
+      url.searchParams.delete("catat");
+      window.history.replaceState(null, "", url);
+      button.current.focus();
+      button.current.click();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [intent]);
+  const trigger = <Button ref={button} variant={triggerVariant} className="min-h-11 max-w-full whitespace-normal sm:min-h-10" />;
   const triggerContent = <>{triggerVariant !== "outline" && <Plus aria-hidden="true" />}{title}</>;
   if (isMobile) {
     return (

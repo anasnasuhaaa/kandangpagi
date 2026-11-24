@@ -1,3 +1,5 @@
+import { RecordingIntentScope } from "@/components/shared/recording-intent";
+import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { RowActions } from "@/components/shared/row-actions";
 import type { Metadata } from "next";
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bird, CircleMinus, House, Minus, PackageOpen, Users } from "lucide-react";
@@ -71,6 +73,10 @@ async function PopulationContent({ searchParams }: Props) {
     tab === "kelompok" && operator && activeBarns.length ? <FlockForm barns={activeBarns} today={today} /> :
     tab === "mutasi" && operator && flockChoices.length ? <MovementForm barns={activeBarns} flocks={flockChoices} today={today} /> : null;
 
+  const recording = "mutasi";
+  const contextualAction = action && canOpenRecording(raw.catat, path, tab, recording)
+    ? <RecordingIntentScope intent={recording}>{action}</RecordingIntentScope> : action;
+
   const hasActions = admin && (tab === "kandang" ? data.barns.length > 0 : tab === "riwayat" && data.history.some(canCancel));
   const rows = tab === "kandang" ? renderBarns(data, hasActions) : tab === "kelompok" ? renderFlocks(data) : renderMoves(data, tab === "riwayat", hasActions);
   const title = tabs.find((item) => item.value === tab)!.label;
@@ -78,7 +84,7 @@ async function PopulationContent({ searchParams }: Props) {
   return (
     <>
       <ModuleHeader title="Populasi Ternak" description="Pantau penempatan ternak dan perubahan jumlah per tanggal operasional." icon={House} />
-      <ModuleTabs path={path} tab={tab} tabs={tabs} applied={query} action={action} collapseSummary={tab !== tabs[0].value} summary={
+      <ModuleTabs path={path} tab={tab} tabs={tabs} applied={query} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={
         <section aria-label="Ringkasan populasi" className={`${metricGrid} xl:grid-cols-4`}>
           <MetricCard icon={Bird} label="Ternak hidup" value={date.known ? `${formatQuantity(date.hens)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
           <MetricCard icon={Users} label="Kelompok aktif" value={date.known ? formatQuantity(date.activeFlocks) : "Belum ada data"} detail={formatDate(date.day)} />
