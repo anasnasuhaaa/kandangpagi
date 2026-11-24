@@ -176,3 +176,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 03.** Pencarian memakai submit eksplisit. Tab hanya membawa parameter yang kompatibel. Snapshot mengubah tanggal akhir dan memakai panjang periode bawaan untuk ringkasan terkait.
 
 - **Tahap 04.** Arus kas grafik mengelompokkan transaksi efektif di SQL. Nominal di luar rentang integer aman tampil eksak melalui tabel. CLI registry gagal karena koneksi, sehingga primitif Chart diambil dari sumber resmi shadcn Base UI.
+
+- **Tahap 05.** HHP tetap metrik khusus kelompok. Grafik kas memakai satu skala IDR dan tabel nominal eksak. Komposisi stok memperlihatkan setiap kategori dengan label dan proporsi.
