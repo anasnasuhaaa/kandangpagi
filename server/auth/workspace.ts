@@ -1,14 +1,16 @@
 import "server-only";
+import { cache } from "react";
+import { operationalAttention } from "../services/attention";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canViewModule, modules, type ModuleSlug } from "../../lib/navigation";
 import { getActor } from "./permissions";
 
-export async function workspaceActor() {
+export const workspaceActor = cache(async () => {
   const actor = await getActor(await headers());
   if (!actor) redirect("/masuk");
   return actor;
-}
+});
 
 export async function requireModule(slug: ModuleSlug) {
   const actor = await workspaceActor();
@@ -16,3 +18,5 @@ export async function requireModule(slug: ModuleSlug) {
   if (!item || !canViewModule(actor.role, item)) redirect(actor.role === "reseller" ? "/reseller" : "/dashboard");
   return actor;
 }
+
+export const workspaceAttention = cache(async () => operationalAttention(await headers()));

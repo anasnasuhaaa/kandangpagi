@@ -184,3 +184,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 07.** Cakupan panen memakai kandang dengan kelompok yang hadir. Sisa memakai pasangan kandang dan pakan yang dihasilkan rekonsiliasi. Distribusi hanya menunjukkan jumlah catatan. Intent UI dikonsumsi sekali dari URL setelah otorisasi dan kondisi formulir terpenuhi.
 
 - **Tahap 08.** Draf dibandingkan dengan nilai awal form, tanpa requestKey. Peringatan unload hanya aktif selama dialog isian terbuka. Pemeriksaan Chrome memakai tinggi viewport terbatasi sebagai simulasi ruang keyboard.
+
+- **Tahap 09.** Lencana menghitung kategori yang ditampilkan. Panel memakai agregat SQL dan deduplikasi dalam permintaan untuk cakupan seluruh farm pada hari WIB berjalan. Kelengkapan sisa pakan tetap di Pencatatan hari ini, sehingga rekonsiliasi tidak membebani topbar.

@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, notExists, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { database } from "../../db";
 import { auditEvents, barns, farmEvents, flocks, healthEvents, quarantines, user, vaccinationExecutions, vaccinationSchedules } from "../../db/schema";
 import {
@@ -145,17 +146,23 @@ export async function healthView(headers: Headers, period: { from: string; to: s
 
 export async function overdueVaccines(headers: Headers, asOf: string, db = database(), barnId?: string, flockId?: string) {
   await requireRole(headers, farmReaders, db);
-  const [schedules, executions] = await Promise.all([
-    db.select({ id: vaccinationSchedules.id, due: vaccinationSchedules.dueDate }).from(vaccinationSchedules)
-      .innerJoin(farmEvents, eq(farmEvents.id, vaccinationSchedules.id)).where(and(
-        isEffective(db), lte(farmEvents.businessDate, asOf),
-        barnId ? eq(vaccinationSchedules.barnId, barnId) : undefined,
-        flockId ? eq(vaccinationSchedules.flockId, flockId) : undefined,
-      )),
-    db.select({ id: vaccinationExecutions.scheduleId }).from(vaccinationExecutions)
-      .innerJoin(farmEvents, eq(farmEvents.id, vaccinationExecutions.id)).where(and(isEffective(db), lte(farmEvents.businessDate, asOf))),
-  ]);
-  const done = new Set(executions.map(({ id }) => id));
-  const pending = schedules.filter(({ id }) => !done.has(id));
-  return { overdue: pending.filter(({ due }) => due < asOf).length, due: pending.filter(({ due }) => due >= asOf).length };
+  const execution = alias(farmEvents, "vaccine_execution");
+  const reversal = alias(farmEvents, "vaccine_execution_reversal");
+  const completed = db.select({ id: vaccinationExecutions.id }).from(vaccinationExecutions)
+    .innerJoin(execution, eq(execution.id, vaccinationExecutions.id)).where(and(
+      eq(vaccinationExecutions.scheduleId, vaccinationSchedules.id),
+      lte(execution.businessDate, asOf),
+      notExists(db.select({ id: reversal.id }).from(reversal).where(eq(reversal.reversesId, execution.id))),
+    ));
+  const [pending] = await db.select({
+    overdue: sql`count(*) filter (where ${vaccinationSchedules.dueDate} < ${asOf})`.mapWith(Number),
+    today: sql`count(*) filter (where ${vaccinationSchedules.dueDate} = ${asOf})`.mapWith(Number),
+    due: sql`count(*) filter (where ${vaccinationSchedules.dueDate} >= ${asOf})`.mapWith(Number),
+  }).from(vaccinationSchedules)
+    .innerJoin(farmEvents, eq(farmEvents.id, vaccinationSchedules.id)).where(and(
+      isEffective(db), lte(farmEvents.businessDate, asOf), notExists(completed),
+      barnId ? eq(vaccinationSchedules.barnId, barnId) : undefined,
+      flockId ? eq(vaccinationSchedules.flockId, flockId) : undefined,
+    ));
+  return pending;
 }

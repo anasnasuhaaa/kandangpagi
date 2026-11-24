@@ -8,6 +8,7 @@ import { connectDatabase } from "../../db";
 import { correctionRequests, farmCash, farmEvents, transactionReceipts } from "../../db/schema";
 import { businessDate, shiftBusinessDate } from "../../lib/format";
 import { receiptLimit } from "../../lib/receipts";
+import { operationalAttention } from "../../server/services/attention";
 import { correctionView, directCorrection, requestCorrection, reviewCorrection } from "../../server/services/corrections";
 import { buyFeed, createFeedProduct, feedProjection, issueFeed } from "../../server/services/feed";
 import { dashboardCash, financeSummary, financeView, openCash, postCash } from "../../server/services/finance";
@@ -25,6 +26,7 @@ test("health, financial origins, corrections and private receipts", async (t) =>
   const admin = await fixtureActor(db, "administrator");
   const abk = await fixtureActor(db, "abk");
   const owner = await fixtureActor(db, "pemilik");
+  const reseller = await fixtureActor(db, "reseller");
   const now = businessDate();
   const past = shiftBusinessDate(now, -2);
   const yesterday = shiftBusinessDate(now, -1);
@@ -46,8 +48,13 @@ test("health, financial origins, corrections and private receipts", async (t) =>
       ...record(), barnId, flockId, vaccine: "Jadwal uji", dueDate: yesterday,
     }, db);
     assert.equal((await healthView(owner.headers, period, db)).schedules.find((row) => row.id === schedule.id)?.status, "overdue");
+    const before = await operationalAttention(owner.headers, db);
+    assert.ok(before.items.some(({ id }) => id === "overdue"));
+    await assert.rejects(operationalAttention(reseller.headers, db), /tidak memiliki akses/);
     await executeVaccination(abk.headers, { ...record(now), scheduleId: schedule.id, outcome: "Pelaksanaan tercatat" }, db);
     assert.equal((await healthView(owner.headers, period, db)).schedules.find((row) => row.id === schedule.id)?.status, "done");
+    const after = await operationalAttention(owner.headers, db);
+    assert.equal(after.vaccines.overdue, before.vaccines.overdue - 1);
     await assert.rejects(executeVaccination(abk.headers, { ...record(now), scheduleId: schedule.id, outcome: "Pelaksanaan ganda" }, db), /sudah memiliki/);
     const quarantine = await startQuarantine(abk.headers, { ...record(), barnId, flockId, note: "Pengamatan isolasi" }, db);
     await assert.rejects(startQuarantine(abk.headers, { ...record(yesterday), barnId, flockId, note: "Jadwal bertumpang tindih" }, db), /bertumpang tindih/);
@@ -106,6 +113,10 @@ test("health, financial origins, corrections and private receipts", async (t) =>
     const initial = await addMovement(abk.headers, { ...record(yesterday), flockId, kind: "death", count: "8", reason: "Jumlah tercatat saat pengamatan" }, db);
     const submit = { id: initial.id, requestKey: randomUUID(), reason: "Koreksi hasil hitung", proposed: "count", count: "6" };
     const pending = await requestCorrection(abk.headers, submit, db);
+    assert.ok((await operationalAttention(admin.headers, db)).items.some(({ id }) => id === "correction"));
+    for (const user of [owner, abk]) {
+      assert.ok(!(await operationalAttention(user.headers, db)).items.some(({ id }) => id === "correction"));
+    }
     assert.equal((await requestCorrection(abk.headers, submit, db)).replay, true);
     assert.equal((await populationDashboard(owner.headers, { ...period, flockId }, db)).timeline[2].hens, 72);
     const review = { id: pending.id, requestKey: randomUUID(), outcome: "approved", reason: "Hasil pengamatan diperiksa ulang" };

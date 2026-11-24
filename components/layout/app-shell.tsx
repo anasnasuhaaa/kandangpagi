@@ -170,7 +170,7 @@ function ThemeToggle() {
   );
 }
 
-export function AppShell({ children, user }: { children: React.ReactNode; user?: WorkspaceUser }) {
+export function AppShell({ children, user, attention }: { children: React.ReactNode; user?: WorkspaceUser; attention?: React.ReactNode }) {
   const pathname = usePathname();
   const current = modules.find(({ slug }) => pathname.split("/")[1] === slug);
   return (
@@ -193,7 +193,7 @@ export function AppShell({ children, user }: { children: React.ReactNode; user?:
               </Breadcrumb>
             )}
           </div>
-          <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">{attention}<ThemeToggle /></div>
         </header>
         <div id="konten" tabIndex={-1} className="mx-auto flex w-full max-w-384 min-w-0 flex-col gap-4 px-3 py-4 outline-none sm:gap-5 sm:px-6 sm:py-7 xl:px-8">
           {children}
