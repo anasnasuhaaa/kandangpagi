@@ -83,17 +83,22 @@ export function MetricCard({ label, value, detail, icon: Icon, tone = "neutral",
   </Card>;
 }
 
-export function ModuleSkeleton() {
-  return (
-    <div role="status" aria-live="polite" className="space-y-5">
-      <span className="sr-only">Memuat halaman</span>
-      <Skeleton className="h-40 w-full rounded-2xl" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-      </div>
-      <Skeleton className="h-52 w-full" />
+export function ModuleSkeleton({ variant = "module" }: { variant?: "module" | "dashboard" | "report" } = {}) {
+  const dashboard = variant === "dashboard";
+  const report = variant === "report";
+  return <div role="status" className="min-w-0 space-y-4">
+    <span className="sr-only">{dashboard ? "Memuat dashboard" : report ? "Memuat laporan" : "Memuat halaman"}</span>
+    <Skeleton className="h-16 w-full rounded-xl motion-reduce:animate-none" />
+    {(dashboard || report) && <Skeleton className="h-12 w-full motion-reduce:animate-none" />}
+    <div className={cn(metricGrid, "lg:grid-cols-4")}>
+      {Array.from({ length: dashboard ? 4 : 3 }, (_, index) => <Skeleton key={index} className="h-20 motion-reduce:animate-none" />)}
     </div>
-  );
+    {dashboard ? <div className="grid gap-3 xl:grid-cols-2">
+      <Skeleton className="h-56 motion-reduce:animate-none" />
+      <Skeleton className="h-56 motion-reduce:animate-none" />
+    </div> : <div aria-hidden="true" className="space-y-2 rounded-xl border bg-card p-3">
+      <Skeleton className="mb-3 h-10 w-full motion-reduce:animate-none" />
+      {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-7 motion-reduce:animate-none" />)}
+    </div>}
+  </div>;
 }

@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TrendChart } from "./trend-chart";
+import { ChartPlot } from "./chart-plot";
 import type { ChartPoint, ChartSeries } from "@/lib/domain/dashboard";
 import { formatDate, formatQuantity } from "@/lib/format";
 
@@ -18,7 +18,7 @@ export function ChartCard({ title, description, points, series, unit, bars, empt
       {!available && <p className="grid min-h-20 place-content-center rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">{empty}</p>}
       {available && <>
         {!tableOnly && <>
-          <TrendChart title={title} points={points} series={series} unit={unit} bars={bars} />
+          <ChartPlot title={title} points={points} series={series} unit={unit} bars={bars} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {series.map(({ key, label, color }) => <span key={key} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: color }} />{label}{unit && ` (${unit})`}

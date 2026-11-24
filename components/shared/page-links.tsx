@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { PendingLink, usePendingNavigation } from "./navigation-feedback";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type FormEvent } from "react";
 import { z } from "zod";
@@ -17,7 +16,7 @@ const pageControlClass = "min-h-11 min-w-11 sm:min-h-10 sm:min-w-10";
 const pageNumber = z.coerce.number().int().min(1);
 
 export function PageLinks({ label, current, pages, total, pageSize, defaultSize = 12, sizes = true, ...destination }: Navigation & Destination) {
-  const router = useRouter();
+  const { navigate: push } = usePendingNavigation();
   const first = (current - 1) * pageSize + 1;
   const last = Math.min(total, first + pageSize - 1);
   const number = new Intl.NumberFormat("id-ID");
@@ -32,7 +31,7 @@ export function PageLinks({ label, current, pages, total, pageSize, defaultSize 
 
   function navigate(page: number, size = pageSize) {
     const href = url(page, size);
-    if (href) router.push(href, { scroll: false });
+    if (href) push(href);
     else if ("onPage" in destination) {
       if (pageSize !== size) destination.onSize?.(size);
       else destination.onPage(page);
@@ -48,7 +47,7 @@ export function PageLinks({ label, current, pages, total, pageSize, defaultSize 
   function step(page: number, buttonLabel: string, content: React.ReactNode, disabled = false, className = pageControlClass) {
     const href = !disabled && page !== current && url(page);
     return href
-      ? <Link href={href} aria-label={buttonLabel} className={buttonVariants({ variant: "outline", size: "sm", className })} scroll={false}>{content}</Link>
+      ? <PendingLink href={href} aria-label={buttonLabel} className={buttonVariants({ variant: "outline", size: "sm", className })} scroll={false}>{content}</PendingLink>
       : <Button type="button" variant="outline" size="sm" className={className} aria-label={buttonLabel} disabled={disabled}
           aria-current={page === current ? "page" : undefined} onClick={() => navigate(page)}>{content}</Button>;
   }

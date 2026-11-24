@@ -23,7 +23,7 @@ const metricIcons: Readonly<Record<string, typeof Bird>> = {
 const formatter = new Intl.DateTimeFormat("id-ID", { timeZone: businessTimeZone, dateStyle: "medium", timeStyle: "short" });
 
 export default function Page(props: Props) {
-  return <Suspense fallback={<ModuleSkeleton />}><ReportsContent {...props} /></Suspense>;
+  return <Suspense fallback={<ModuleSkeleton variant="report" />}><ReportsContent {...props} /></Suspense>;
 }
 
 async function ReportsContent({ searchParams }: Props) {

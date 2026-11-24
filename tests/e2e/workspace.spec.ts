@@ -988,3 +988,29 @@ test("mobile form keeps actions visible, focuses errors and protects a draft", a
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test("filter navigation keeps prior table visible while the applied rows update", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/keuangan?tab=pemasukan");
+  const panel = page.locator("[data-navigation-region]").filter({ has: page.getByRole("table", { name: "Buku kas farm" }) });
+  await expect(panel.getByRole("table")).toBeVisible();
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === "/keuangan" && url.searchParams.get("cari") === "pencarian tertunda", async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  const search = page.getByRole("search", { name: "Cari catatan" });
+  await search.getByLabel("Cari catatan").fill("pencarian tertunda");
+  await search.getByLabel("Cari catatan").press("Enter");
+  try {
+    await expect(panel.locator(":scope > [aria-busy]")).toHaveAttribute("aria-busy", "true");
+    await expect(panel.getByRole("table")).toBeVisible();
+    await expect(page).not.toHaveURL(/cari=/);
+  } finally {
+    release();
+  }
+  await expect(page).toHaveURL((url) => url.searchParams.get("cari") === "pencarian tertunda");
+  await expect(panel.locator(":scope > [aria-busy]")).toHaveAttribute("aria-busy", "false");
+  await expect(panel.getByText("Tidak ada hasil yang cocok")).toBeVisible();
+});

@@ -188,3 +188,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 09.** Lencana menghitung kategori yang ditampilkan. Panel memakai agregat SQL dan deduplikasi dalam permintaan untuk cakupan seluruh farm pada hari WIB berjalan. Kelengkapan sisa pakan tetap di Pencatatan hari ini, sehingga rekonsiliasi tidak membebani topbar.
 
 - **Tahap 10.** Preferensi kolom berlaku selama tampilan tabel masih terbuka. Kolom identitas dan kolom terurut tetap terlihat. Ukuran baru dibatasi pada 12, 25 atau 50, dengan 15 tetap sebagai bawaan laporan dan audit. Urutan dan paginasi browser laporan terpisah dari PDF.
+
+- **Tahap 11.** Transisi App Router mempertahankan hasil terakhir dan menandai daerah yang diperbarui. Grafik tambahan dimuat ketika pengguna membuka rincian. Otorisasi dan pengambilan data tetap di server.

@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, ListFilter, Search, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { NavigationIndicator, usePendingNavigation } from "./navigation-feedback";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -29,7 +29,7 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
   href: (values: Values) => string;
   normalize?: (values: Values) => Values;
 }) {
-  const router = useRouter();
+  const { pending, navigate } = usePendingNavigation();
   const mobile = useIsMobile();
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -50,7 +50,7 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
   });
 
   function apply(values: Values) {
-    router.push(href(normalize(values)), { scroll: false });
+    navigate(href(normalize(values)));
   }
 
   function changeOpen(next: boolean) {
@@ -101,7 +101,8 @@ export function FilterToolbar({ applied, defaults = {}, period, searchLabel, fie
   </form>;
   const filterTrigger = <Button ref={triggerRef} type="button" variant="outline" className="min-h-11" onClick={() => setOpensFromPeriod(false)} />;
   const filterLabel = <><ListFilter aria-hidden="true" /> Filter{chips.length > 0 && ` (${chips.length})`}</>;
-  return <div className="min-w-0 space-y-2">
+  return <div className="relative min-w-0 space-y-2" aria-busy={pending || undefined}>
+    <NavigationIndicator pending={pending} />
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {searchLabel && <form noValidate onSubmit={submitSearch} className="flex min-w-0 flex-1 basis-52 items-center gap-1" role="search" aria-label={searchLabel}>
         <div className="relative min-w-0 flex-1">

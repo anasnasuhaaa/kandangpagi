@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationRegion, PendingLink } from "./navigation-feedback";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { ColumnVisibility } from "./column-visibility";
@@ -25,7 +25,7 @@ function SortHeader({ column, sorting }: { column: DataColumn; sorting: Sorting 
   const action = next?.direction === "asc" ? "Urutkan naik" : next?.direction === "desc" ? "Urutkan turun" : "Kembalikan urutan awal";
   const link = "path" in sorting ? tableHref(sorting.path, { ...sorting.query, ...sortParams(next, sorting.scope), [tableParam("halaman", sorting.scope)]: "" }) : undefined;
   return <Button variant="ghost" size="sm" type={link ? undefined : "button"} nativeButton={!link}
-    render={link ? <Link href={link} scroll={false} /> : undefined}
+    render={link ? <PendingLink href={link} /> : undefined}
     aria-label={`${action}: ${column.label}`}
     className={cn("-mx-2 min-h-11 gap-1 px-2 font-semibold sm:min-h-10", direction && "text-primary")}
     onClick={"onSort" in sorting ? () => sorting.onSort(next) : undefined}>
@@ -85,11 +85,11 @@ export function DataTable({
         </TableRow> : children}</TableBody>
       </Table>;
 
-  return <Card className="min-w-0 gap-0 py-0">
+  return <Card className="min-w-0 gap-0 py-0"><NavigationRegion>
       {visibility
         ? <ColumnVisibility key={label} columns={columns} sortColumn={sorting?.current?.column} toolbar={toolbar}>{table}</ColumnVisibility>
         : <>{toolbar && <div className="border-b p-3 sm:p-4">{toolbar}</div>}{table}</>}
       {!loading && !children && empty}
       {pagination && <div className="border-t p-3 sm:p-4">{pagination}</div>}
-    </Card>;
+    </NavigationRegion></Card>;
 }

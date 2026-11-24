@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default function Page(props: Props) {
-  return <Suspense fallback={<ModuleSkeleton />}><DashboardContent {...props} /></Suspense>;
+  return <Suspense fallback={<ModuleSkeleton variant="dashboard" />}><DashboardContent {...props} /></Suspense>;
 }
 
 async function DashboardContent({ searchParams }: Props) {

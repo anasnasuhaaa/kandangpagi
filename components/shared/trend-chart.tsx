@@ -12,7 +12,7 @@ export function TrendChart({ title, points, series, unit, bars }: {
 }) {
   const config: ChartConfig = Object.fromEntries(series.map(({ key, label, color }) => [key, { label, color }]));
   const Chart = bars ? BarChart : LineChart;
-  return <ChartContainer config={config} className="aspect-auto h-48 w-full min-w-0 sm:h-56">
+  return <ChartContainer config={config} className="aspect-auto h-48 w-full min-w-0 sm:h-56 [&_svg.recharts-surface:focus-visible]:outline-2 [&_svg.recharts-surface:focus-visible]:-outline-offset-2 [&_svg.recharts-surface:focus-visible]:outline-primary">
     <Chart accessibilityLayer aria-label={title} data={points} margin={{ left: 0, right: 12, top: 12 }}>
       <CartesianGrid vertical={false} />
       <XAxis dataKey="day" tickFormatter={(day: string) => `${day.slice(8)}/${day.slice(5, 7)}`}

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, Bird, Boxes, CalendarCheck, ChartNoAxesCombined, CircleMinus, Egg, House, Scale, Syringe, TriangleAlert, Users, Wallet, Warehouse } from "lucide-react";
+import { ChartDisclosure } from "@/components/shared/chart-disclosure";
 import { ChartCard } from "@/components/shared/chart-card";
 import { MetricCard, metricGrid } from "@/components/shared/module";
 import { buttonVariants } from "@/components/ui/button";
@@ -119,8 +120,7 @@ export function DashboardOverview({ period, data, cash, vaccines, role }: {
     </div>
     {order.filter((key) => key === "cash" || key === "health" && order[0] !== "health")
       .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
-    <details className="rounded-xl border bg-card p-3">
-      <summary className="cursor-pointer text-sm font-semibold">Rincian produksi dan stok</summary>
+    <ChartDisclosure title="Rincian produksi dan stok">
       <div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-2">
         <ChartCard title="HDP harian" description="Persentase panen terhadap populasi akhir hari pada tanggal yang sama."
           points={points} series={series("hdp", "HDP")} unit="%" />
@@ -141,7 +141,7 @@ export function DashboardOverview({ period, data, cash, vaccines, role }: {
         </div>
         {wholeFarm && <StockBreakdown stock={production.eggStock} asOf={asOf} />}
       </div>
-    </details>
+    </ChartDisclosure>
 
   </>;
 }

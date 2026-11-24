@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { actionColumn, DataCell, DataTable, DataTableRow, detailsColumn, type DataColumn } from "@/components/shared/data-table";
 import { StatusBadge, type StatusPresentation } from "@/components/shared/status-badge";
-import Link from "next/link";
+import { PendingLink } from "@/components/shared/navigation-feedback";
 import { RowDetail } from "@/components/shared/row-detail";
 import { buttonVariants } from "@/components/ui/button";
 import { pageSizeQuery } from "@/lib/domain/table-pagination";
@@ -75,7 +75,7 @@ export function LedgerTable({
           <p className="text-sm font-medium">{narrowed ? "Tidak ada hasil yang cocok" : "Belum ada catatan"}</p>
           <p className="text-xs text-muted-foreground">{narrowed ? "Periksa kata kunci, periode, atau filter yang diterapkan." : "Catatan akan tampil setelah tersimpan."}</p>
         </div>
-        {narrowed && <Link href={reset} scroll={false} className={buttonVariants({ variant: "outline" })}>Reset filter tabel</Link>}
+        {narrowed && <PendingLink href={reset} scroll={false} className={buttonVariants({ variant: "outline" })}>Reset filter tabel</PendingLink>}
       </div>}
       pagination={<PageLinks label={label} path={path} current={current} pages={pages} total={ordered.length} pageSize={pageSize} sizes={showFilters || rows.length > 12} scope={scope}
         query={{ ...params, ...sortParams(sort, scope) }} />}>

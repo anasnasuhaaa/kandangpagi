@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Boxes, Wallet } from "lucide-react";
 import { QuickRecording } from "@/components/shared/quick-recording";
+import { ChartDisclosure } from "@/components/shared/chart-disclosure";
 import { ChartCard } from "@/components/shared/chart-card";
 import { MetricCard, metricGrid } from "@/components/shared/module";
 import { buttonVariants } from "@/components/ui/button";
@@ -47,8 +48,7 @@ export function ResellerOverview({ data, period, stockHome, today }: {
       <nav aria-label="Tautan reseller" className="flex flex-wrap gap-2">
         <Link href={tableHref("/laporan", { ...dates, jenis: "reseller" })} className={buttonVariants({ variant: "outline" })}>Lihat laporan usaha</Link>
       </nav>
-      <details className="rounded-xl border bg-card p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Rincian penjualan dan kas</summary>
+      <ChartDisclosure title="Rincian penjualan dan kas">
         <div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-2">
           <ChartCard title="Penjualan harian" description="Jumlah butir menurut catatan penjualan yang berlaku."
             points={sold.size ? datesBetween(period.from, period.to).map((day) => ({ day, sold: sold.get(day) ?? 0 })) : []}
@@ -59,7 +59,7 @@ export function ResellerOverview({ data, period, stockHome, today }: {
               { key: "expense", label: "Pengeluaran", color: "var(--danger-fg)" },
             ]} />
         </div>
-      </details>
+      </ChartDisclosure>
     </>}
   </section>;
 }
