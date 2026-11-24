@@ -7,7 +7,7 @@ import { z } from "zod";
 import { PopulationFilters } from "@/components/population/filters";
 import { BarnForm, BarnStatusAction, CancelMovementAction, FlockForm, MovementForm } from "@/components/population/forms";
 import { actionColumn, DataTable, DataTableRow, tableColumn as col } from "@/components/shared/data-table";
-import { EmptyState, MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { ModuleTabs } from "@/components/shared/module-tabs";
 import { PageLinks } from "@/components/shared/page-links";
 import { SemanticIndicator, StatusBadge, statusPresentation } from "@/components/shared/status-badge";
@@ -78,8 +78,8 @@ async function PopulationContent({ searchParams }: Props) {
   return (
     <>
       <ModuleHeader title="Populasi Ternak" description="Pantau penempatan ternak dan perubahan jumlah per tanggal operasional." icon={House} />
-      <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} summary={
-        <section aria-label="Ringkasan populasi" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+        <section aria-label="Ringkasan populasi" className={`${metricGrid} xl:grid-cols-4`}>
           <MetricCard icon={Bird} label="Ternak hidup" value={date.known ? `${formatQuantity(date.hens)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
           <MetricCard icon={Users} label="Kelompok aktif" value={date.known ? formatQuantity(date.activeFlocks) : "Belum ada data"} detail={formatDate(date.day)} />
           <MetricCard icon={CircleMinus} label="Kematian tercatat" value={date.known ? `${formatQuantity(date.deaths)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />

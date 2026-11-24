@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { FeedAdjustmentForm, FeedClosingForm, FeedIssueForm, FeedMixForm, FeedOpeningForm, FeedPurchaseForm, ProductForm } from "@/components/inventory/entry-forms";
 import { LedgerTable, ledgerBadge, ledgerCell, type LedgerRow } from "@/components/inventory/ledger-table";
-import { EmptyState, MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { SemanticIndicator, StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus, recordStatus } from "@/lib/status-presentation";
 import { buttonVariants } from "@/components/ui/button";
@@ -76,7 +76,7 @@ function ProductSection({ data, query, administrator }: { data: View; query: Que
   return <>
     <ModuleHeader title={productsPage.label} description="Daftar bahan pakan, pakan siap pakai, dan hasil campuran yang dapat dipilih saat pencatatan." icon={Boxes}
       action={administrator && <ProductForm />} />
-    <section className="grid gap-3 sm:grid-cols-3" aria-label="Ringkasan jenis pakan aktif">
+    <section className={`${metricGrid} sm:grid-cols-3`} aria-label="Ringkasan jenis pakan aktif">
       {feedTypes.map(({ value, label }) => <MetricCard key={value} icon={Boxes} label={label}
         value={data.products.filter(({ active, kind }) => active && kind === value).length} detail="Jenis aktif" />)}
     </section>
@@ -133,7 +133,7 @@ function ActivitySection({ data, query, role, forms, kind }: SectionProps & { ki
         {forms.products.length >= 3 && outputChoices.length > 0 && <FeedMixForm today={forms.today} products={stockChoices} outputs={outputChoices}
           triggerVariant={primary === "campuran" ? "default" : "outline"} />}
       </div>} />
-    <section className="grid gap-3 sm:grid-cols-3" aria-label="Ringkasan aktivitas pakan">
+    <section className={`${metricGrid} sm:grid-cols-3`} aria-label="Ringkasan aktivitas pakan">
       <MetricCard icon={ArrowDownLeft} tone="success" label="Pakan diterima gudang" value={mass(totals.masuk)} detail="Periode terpilih" />
       <MetricCard icon={ArrowUpRight} tone="info" label="Pakan dikirim ke kandang" value={mass(totals.keluar)} detail="Periode terpilih" />
       <MetricCard icon={Shuffle} tone="info" label="Hasil campuran" value={mass(totals.campuran)} detail="Periode terpilih" />
@@ -174,7 +174,7 @@ function StockSection({ data, query, role, forms, view }: SectionProps & { view:
   return <>
     <ModuleHeader title={stockPage.label} description="Lihat posisi gudang dan kandang. Timbang sisa pakan di akhir hari agar pemakaian bisa dihitung." icon={Boxes}
       action={action} />
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan stok pakan">
+    <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan stok pakan">
       <MetricCard icon={Warehouse} label="Stok gudang" value={data.products.length ? mass(warehouse) : "Belum ada jenis pakan"} detail={summary} />
       <MetricCard icon={House} label="Sisa terukur di kandang" value={daily.length && measured.length === daily.length
         ? mass(barnBalances.reduce((sum, row) => sum + row.grams, 0)) : "Data belum lengkap"} detail={summary} />

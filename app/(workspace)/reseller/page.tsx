@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { LedgerTable, ledgerBadge, ledgerCell, type LedgerRow } from "@/components/inventory/ledger-table";
 import { CancelResellerForm, ResellerCashForm, ResellerStockAdjustmentForm, ResellerTradeForm, UnitDefinitionForm } from "@/components/reseller/entry-forms";
-import { MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { ModuleTabs } from "@/components/shared/module-tabs";
 import { SemanticIndicator, statusPresentation } from "@/components/shared/status-badge";
 import { activeStatus, cashPresentation, eggPresentation, recordStatus } from "@/lib/status-presentation";
@@ -60,12 +60,12 @@ async function ResellerContent({ searchParams }: Props) {
     categories.map((value) => ({ value, label: category(value) }));
   return <>
     <ModuleHeader title="Reseller" description="Kelola stok, penjualan, satuan kemasan dan kas usaha reseller Anda." icon={Store} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} summary={
-      <section aria-label="Ringkasan reseller" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+      <section aria-label="Ringkasan reseller" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={Boxes} label="Stok tersedia" value={pieces(Object.values(data.balances).reduce((sum, value) => sum + value, 0))} detail={formatDate(query.to)} />
-        <MetricCard icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.finance.income)} detail="Periode terpilih" />
-        <MetricCard icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.finance.expense)} detail="Periode terpilih" />
-        <MetricCard icon={Wallet} label="Saldo kas" value={formatIDR(data.finance.balance)} detail={formatDate(query.to)} />
+        <MetricCard wide icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.finance.income)} detail="Periode terpilih" />
+        <MetricCard wide icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.finance.expense)} detail="Periode terpilih" />
+        <MetricCard wide icon={Wallet} label="Saldo kas" value={formatIDR(data.finance.balance)} detail={formatDate(query.to)} />
       </section>
     }>
       <div className="space-y-4">

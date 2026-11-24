@@ -11,7 +11,7 @@ import { CorrectionTable } from "@/components/finance/correction-table";
 import { CleanupReceipts, ReceiptDialog } from "@/components/finance/receipt-dialog";
 import { LedgerTable, ledgerBadge, ledgerCell } from "@/components/inventory/ledger-table";
 import { ModuleTabs } from "@/components/shared/module-tabs";
-import { MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { SemanticIndicator, StatusBadge, statusPresentation } from "@/components/shared/status-badge";
 import { cashPresentation, recordStatus } from "@/lib/status-presentation";
 import { ledgerQuery, preserveLedgerParams } from "@/lib/domain/ledger-query";
@@ -81,12 +81,12 @@ async function FinanceContent({ searchParams }: Props) {
   });
   return <>
     <ModuleHeader title="Keuangan" description="Tinjau saldo kas, pemasukan, pengeluaran dan sumber transaksinya." icon={Wallet} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} summary={
-      <section aria-label="Ringkasan kas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard icon={Wallet} label="Saldo kas" value={data.count ? formatIDR(data.balance) : "Belum ada catatan"} detail={formatDate(query.to)} />
-        <MetricCard icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.income)} detail="Periode terpilih" />
-        <MetricCard icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.expense)} detail="Periode terpilih" />
-        <MetricCard icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(data.net)} detail="Pemasukan dikurangi pengeluaran" />
+    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+      <section aria-label="Ringkasan kas" className={`${metricGrid} xl:grid-cols-4`}>
+        <MetricCard wide icon={Wallet} label="Saldo kas" value={data.count ? formatIDR(data.balance) : "Belum ada catatan"} detail={formatDate(query.to)} />
+        <MetricCard wide icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.income)} detail="Periode terpilih" />
+        <MetricCard wide icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.expense)} detail="Periode terpilih" />
+        <MetricCard wide icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(data.net)} detail="Pemasukan dikurangi pengeluaran" />
       </section>
     }>
       <div className="space-y-5">

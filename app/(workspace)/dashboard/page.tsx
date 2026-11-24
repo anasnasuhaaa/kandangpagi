@@ -3,7 +3,7 @@ import { ArrowLeftRight, Bird, Boxes, CalendarCheck, ChartNoAxesCombined, Circle
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { PopulationFilters } from "@/components/population/filters";
-import { EmptyState, MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { categoryLabels, sortedCategories } from "@/lib/domain/production-input";
 import { populationPeriod } from "@/lib/domain/population-input";
@@ -55,7 +55,7 @@ async function DashboardContent({ searchParams }: Props) {
             today={businessDate()} />
         </CardContent>
       </Card>
-      <section aria-label="Ringkasan operasional" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Ringkasan operasional" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={Bird} label="Populasi akhir hari" value={last.known ? `${formatQuantity(last.hens)} ekor` : "Belum ada data"} detail={formatDate(last.day)} />
         <MetricCard icon={Users} label="Kelompok aktif" value={last.known ? formatQuantity(last.activeFlocks) : "Belum ada data"} detail={formatDate(last.day)} />
         <MetricCard icon={CircleMinus} label="Kematian tercatat" value={knownDays.length ? `${formatQuantity(casualties)} ekor` : "Belum ada data"} detail="Dalam periode terpilih" />
@@ -80,7 +80,7 @@ async function DashboardContent({ searchParams }: Props) {
           </CardContent>
         </Card>
       ) : <EmptyState title="Belum ada riwayat populasi" description="Tren akan muncul setelah penempatan kelompok tercatat pada periode ini." />}
-      <section aria-label="Produksi dan pakan" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Produksi dan pakan" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={ChartNoAxesCombined} label="HDP" value={percent(rates.hdp)} detail="Berdasarkan populasi akhir hari" />
         <MetricCard icon={ChartNoAxesCombined} label="HHP" value={period.flockId ? percent(rates.hhp) : "Pilih kelompok"} detail="Berdasarkan jumlah penempatan awal" />
         <MetricCard icon={Egg} label="Panen telur" value={timeline.some(({ recorded }) => recorded) ? `${formatQuantity(timeline.reduce((total, day) => total + day.eggs, 0))} butir` : "Data belum lengkap"} detail="Catatan panen pada periode ini" />
@@ -94,12 +94,12 @@ async function DashboardContent({ searchParams }: Props) {
         </>}
         {!period.flockId && <MetricCard icon={House} label="Sisa pakan di kandang" value={weight(production.barnGrams)} detail={formatDate(period.to)} />}
       </section>
-      <section aria-label="Kesehatan dan kas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Kesehatan dan kas" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={TriangleAlert} tone={vaccines.overdue > 0 ? "danger" : "neutral"} label="Vaksin terlambat" value={vaccines.overdue} detail={formatDate(period.to)} />
         <MetricCard icon={Syringe} tone="info" label="Vaksin dijadwalkan" value={vaccines.due} detail="Hari ini dan mendatang" />
         {cash && <>
-          <MetricCard icon={Wallet} label="Saldo kas farm" value={cash.count ? formatIDR(cash.balance) : "Belum ada catatan"} detail={formatDate(period.to)} />
-          <MetricCard icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(cash.net)} detail={`Masuk ${formatIDR(cash.income)} · Keluar ${formatIDR(cash.expense)}`} />
+          <MetricCard wide icon={Wallet} label="Saldo kas farm" value={cash.count ? formatIDR(cash.balance) : "Belum ada catatan"} detail={formatDate(period.to)} />
+          <MetricCard wide icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(cash.net)} detail={`Masuk ${formatIDR(cash.income)} · Keluar ${formatIDR(cash.expense)}`} />
         </>}
       </section>
     </>

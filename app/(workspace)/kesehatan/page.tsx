@@ -8,7 +8,7 @@ import { z } from "zod";
 import { EndQuarantineForm, IncidentForm, IncidentStatusForm, QuarantineForm, VaccineExecutionForm, VaccinePlanForm } from "@/components/health/entry-forms";
 import { LedgerTable, ledgerBadge, ledgerCell, type LedgerRow } from "@/components/inventory/ledger-table";
 import { ModuleTabs } from "@/components/shared/module-tabs";
-import { MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { statusPresentation } from "@/components/shared/status-badge";
 import { incidentPresentation, vaccinePresentation } from "@/lib/status-presentation";
 import { ledgerQuery } from "@/lib/domain/ledger-query";
@@ -54,7 +54,7 @@ async function HealthContent({ searchParams }: Props) {
   return <>
     <ModuleHeader title="Kesehatan & Vaksin" description="Pantau kejadian kesehatan, jadwal dan pelaksanaan vaksin, serta periode karantina." icon={Activity} />
     <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} summary={
-      <section aria-label="Ringkasan kesehatan" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Ringkasan kesehatan" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={Activity} label="Kejadian aktif" value={data.incidents.filter(({ data }) => data.status !== "resolved").length} detail={formatDate(query.to)} />
         <MetricCard icon={Syringe} tone="info" label="Vaksin mendatang" value={data.schedules.filter(({ status }) => status === "upcoming" || status === "today").length} />
         <MetricCard icon={TriangleAlert} tone={overdue > 0 ? "danger" : "neutral"} label="Vaksin terlambat" value={overdue} />

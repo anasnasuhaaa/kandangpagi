@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { EggAdjustmentForm, GradeForm, HarvestForm, SaleForm } from "@/components/inventory/entry-forms";
 import { LedgerTable, ledgerBadge, ledgerCell, type LedgerCell, type LedgerRow } from "@/components/inventory/ledger-table";
-import { MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { ModuleTabs } from "@/components/shared/module-tabs";
 import { SemanticIndicator, StatusBadge, statusPresentation } from "@/components/shared/status-badge";
 import { eggPresentation, recordStatus } from "@/lib/status-presentation";
@@ -77,8 +77,8 @@ async function EggContent({ searchParams }: Props) {
 
   return <>
     <ModuleHeader title="Produksi Telur" description="Catat panen aktual, sortir per lot, stok kategori dan penjualan lunas." icon={Egg} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} summary={
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan produksi telur">
+    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+      <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan produksi telur">
         <MetricCard icon={Egg} label="Panen tercatat" value={inPeriod.length ? pieces(inPeriod.reduce((sum, row) => sum + row.pieces, 0)) : "Data belum lengkap"} detail="Seluruh telur termasuk Cacat" />
         <MetricCard icon={Scale} label="Berat panen terukur" value={measured ? `${formatQuantity(inPeriod.reduce((sum, row) => sum + (row.grams ?? 0), 0) / 1000)} kg` : "Data belum lengkap"} detail="Dalam periode terpilih" />
         <MetricCard icon={ListFilter} label="Belum Disortir" value={pieces(data.stock.balances.ungraded)} detail={formatDate(query.to)} />

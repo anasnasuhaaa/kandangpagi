@@ -1,15 +1,21 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
+import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export function ModuleTabs({ path, tab, tabs, children, action, summary }: {
+export function ModuleTabs({ path, tab, tabs, children, action, summary, collapseSummary }: {
   path: string; tab: string; tabs: readonly { value: string; label: string }[];
-  children: ReactNode; action?: ReactNode; summary?: ReactNode;
+  children: ReactNode; action?: ReactNode; summary?: ReactNode; collapseSummary?: boolean;
 }) {
   const router = useRouter();
+  const mobile = useIsMobile();
+  const [expanded, setExpanded] = useState(false);
   function navigate(value: string | null) {
     if (value && value !== tab) router.push(`${path}?tab=${encodeURIComponent(value)}`, { scroll: false });
   }
@@ -34,7 +40,12 @@ export function ModuleTabs({ path, tab, tabs, children, action, summary }: {
         </div>
         {action && <div className="flex min-w-0 flex-wrap items-center gap-2">{action}</div>}
       </div>
-      {summary && <div className="order-2 min-w-0 md:order-1">{summary}</div>}
+      {summary && <Collapsible.Root className="order-2 min-w-0 md:order-1" open={!collapseSummary || !mobile || expanded} onOpenChange={setExpanded}>
+        {collapseSummary && <Collapsible.Trigger render={<Button variant="ghost" className="group min-h-11 px-0 md:hidden" />}>
+          Ringkasan <ChevronDown aria-hidden="true" className="group-aria-expanded:rotate-180" />
+        </Collapsible.Trigger>}
+        <Collapsible.Panel>{summary}</Collapsible.Panel>
+      </Collapsible.Root>}
       <TabsContent value={tab} aria-label={tabs.find(({ value }) => value === tab)?.label} className="order-3 min-w-0">{children}</TabsContent>
     </Tabs>
   );

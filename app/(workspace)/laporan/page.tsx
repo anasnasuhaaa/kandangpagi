@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ReportFilters } from "@/components/reports/report-filters";
 import { ReportTable } from "@/components/reports/report-table";
-import { EmptyState, MetricCard, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { reportQuerySchema } from "@/lib/domain/report";
@@ -59,8 +59,8 @@ async function ReportsContent({ searchParams }: Props) {
       <h2 className="text-lg font-semibold">{report.title}</h2>
       <p className="text-sm text-muted-foreground">{formatDate(report.from)} – {formatDate(report.to)} · Dibuat {formatter.format(report.generatedAt)} WIB</p>
     </section>
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Ringkasan laporan">
-      {report.metrics.map(({ label, value, detail }) => <MetricCard key={label} icon={metricIcons[label] ?? ChartNoAxesCombined} label={label} value={value} detail={detail} />)}
+    <section className={`${metricGrid} xl:grid-cols-3`} aria-label="Ringkasan laporan">
+      {report.metrics.map(({ label, value, detail }) => <MetricCard key={label} icon={metricIcons[label] ?? ChartNoAxesCombined} label={label} wide={value.startsWith("Rp")} value={value} detail={detail} />)}
     </section>
     {report.sections.map((section) => <ReportTable key={`${query}:${section.title}`} section={section} />)}
     <Card><CardContent>

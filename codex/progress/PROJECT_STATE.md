@@ -64,3 +64,4 @@
 | Tahap | Status | Bukti |
 |---|---|---|
 | 01 Audit | Selesai | [Laporan](reports/operational/STAGE_01_REPORT.md) |
+| 02 Tata letak ringkas | Selesai | [Laporan](reports/operational/STAGE_02_REPORT.md) |
