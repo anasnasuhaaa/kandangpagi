@@ -4,20 +4,21 @@ import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
+import { moduleTabHref } from "@/lib/domain/filter-query";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export function ModuleTabs({ path, tab, tabs, children, action, summary, collapseSummary }: {
+export function ModuleTabs({ path, tab, tabs, applied = {}, children, action, summary, collapseSummary }: {
   path: string; tab: string; tabs: readonly { value: string; label: string }[];
-  children: ReactNode; action?: ReactNode; summary?: ReactNode; collapseSummary?: boolean;
+  applied?: Record<string, string>; children: ReactNode; action?: ReactNode; summary?: ReactNode; collapseSummary?: boolean;
 }) {
   const router = useRouter();
   const mobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   function navigate(value: string | null) {
-    if (value && value !== tab) router.push(`${path}?tab=${encodeURIComponent(value)}`, { scroll: false });
+    if (value && value !== tab) router.push(moduleTabHref(path, value, applied), { scroll: false });
   }
 
   if (tabs.length === 1) return <div className="min-w-0">{children}</div>;

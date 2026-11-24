@@ -78,7 +78,7 @@ async function PopulationContent({ searchParams }: Props) {
   return (
     <>
       <ModuleHeader title="Populasi Ternak" description="Pantau penempatan ternak dan perubahan jumlah per tanggal operasional." icon={House} />
-      <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+      <ModuleTabs path={path} tab={tab} tabs={tabs} applied={query} action={action} collapseSummary={tab !== tabs[0].value} summary={
         <section aria-label="Ringkasan populasi" className={`${metricGrid} xl:grid-cols-4`}>
           <MetricCard icon={Bird} label="Ternak hidup" value={date.known ? `${formatQuantity(date.hens)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
           <MetricCard icon={Users} label="Kelompok aktif" value={date.known ? formatQuantity(date.activeFlocks) : "Belum ada data"} detail={formatDate(date.day)} />

@@ -172,3 +172,5 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **A028, tahap 01.** Jalankan fixture pada klaster PostgreSQL 18 baru di loopback. Baseline membandingkan perilaku pengguna melalui Chromium dan pemeriksaan sumber.
 
 - **Tahap 02.** Kisi satu kolom di bawah 350 px dan nominal panjang memenuhi baris pada ponsel. Ringkasan kesehatan tetap terbuka agar kondisi mendesak terlihat.
+
+- **Tahap 03.** Pencarian memakai submit eksplisit. Tab hanya membawa parameter yang kompatibel. Snapshot mengubah tanggal akhir dan memakai panjang periode bawaan untuk ringkasan terkait.

@@ -19,15 +19,16 @@ export function ledgerBadge(presentation: StatusPresentation, icon?: LucideIcon)
 }
 
 export function LedgerTable({
-  path, label, tab, rows, columns, query, choices = [], filterLabel, kind, showPeriod = true, empty, showFilters = true, scope, preserve = {},
+  path, label, tab, rows, columns, query, choices = [], filterLabel, kind, showPeriod = true, snapshot = false, empty, showFilters = true, scope, preserve = {},
 }: {
   path: string; label: string; tab: string; rows: LedgerRow[]; columns: DataColumn[];
-  query: { from: string; to: string; search: string; page: number; filter: string; sort?: TableSort };
+  query: { from: string; to: string; search: string; page: number; filter: string; sort?: TableSort; defaultPeriod?: { from: string; to: string } };
   choices?: { value: string; label: string }[];
   filterLabel?: string;
   kind?: LedgerKindFilter;
   showPeriod?: boolean;
   showFilters?: boolean;
+  snapshot?: boolean;
   scope?: string;
   preserve?: Record<string, string>;
   empty?: ReactNode;
@@ -47,14 +48,14 @@ export function LedgerTable({
   const start = (current - 1) * pageSize;
   const pageRows = ordered.slice(start, start + pageSize);
   const hasActions = pageRows.some(({ actions }) => Boolean(actions));
-  const filters = { ...(showPeriod ? { mulai: query.from, akhir: query.to } : {}),
+  const filters = { ...(showPeriod ? { mulai: snapshot ? "" : query.from, akhir: query.to } : {}),
     cari: query.search, filter: query.filter, ...(kind?.value ? { jenis: kind.value } : {}) };
   const params = { ...preserve, ...(showFilters ? scopeTableParams(filters, scope) : {}), tab };
   return (
     <DataTable label={label} columns={hasActions ? [...columns, actionColumn] : columns}
       sorting={{ current: sort, path, query: params, scope }}
       toolbar={showFilters && <LedgerFilters key={JSON.stringify(filters)}
-        path={path} tab={tab} query={{ ...query, sort }} choices={choices} filterLabel={filterLabel} kind={kind} showPeriod={showPeriod} scope={scope} preserve={preserve} />}
+        path={path} tab={tab} query={{ ...query, sort }} choices={choices} filterLabel={filterLabel} kind={kind} showPeriod={showPeriod} snapshot={snapshot} scope={scope} preserve={preserve} />}
       empty={empty ?? <EmptyState title="Belum ada catatan" description={showPeriod
         ? "Catatan yang sesuai dengan periode dan pencarian akan tampil di sini."
         : "Catatan yang sesuai dengan pencarian dan filter akan tampil di sini."} />}

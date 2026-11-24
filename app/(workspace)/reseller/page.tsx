@@ -60,7 +60,7 @@ async function ResellerContent({ searchParams }: Props) {
     categories.map((value) => ({ value, label: category(value) }));
   return <>
     <ModuleHeader title="Reseller" description="Kelola stok, penjualan, satuan kemasan dan kas usaha reseller Anda." icon={Store} />
-    <ModuleTabs path={path} tab={tab} tabs={tabs} action={action} collapseSummary={tab !== tabs[0].value} summary={
+    <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={action} collapseSummary={tab !== tabs[0].value} summary={
       <section aria-label="Ringkasan reseller" className={`${metricGrid} xl:grid-cols-4`}>
         <MetricCard icon={Boxes} label="Stok tersedia" value={pieces(Object.values(data.balances).reduce((sum, value) => sum + value, 0))} detail={formatDate(query.to)} />
         <MetricCard wide icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.finance.income)} detail="Periode terpilih" />

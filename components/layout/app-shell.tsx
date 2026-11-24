@@ -20,6 +20,7 @@ import {
   SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem,
   SidebarProvider, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
+import { feedNavigationHref } from "@/lib/domain/filter-query";
 import { canViewModule, feedSection, feedSections, feedTabSchema, modules, type Role } from "@/lib/navigation";
 
 export type WorkspaceUser = { name: string; role: Role; theme: Theme };
@@ -53,7 +54,7 @@ function FeedSectionLinks({ active, close }: { active: boolean; close: () => voi
   return feedSections.map(({ value, label, href }) => (
     <SidebarMenuSubItem key={value}>
       <SidebarMenuSubButton isActive={selected === value} className="h-11 md:h-8"
-        render={<Link href={href} aria-current={selected === value ? "page" : undefined} onClick={close} />}>
+        render={<Link href={active && (params.has("akhir") || params.has("filter")) ? feedNavigationHref(value, params) : href} aria-current={selected === value ? "page" : undefined} onClick={close} />}>
         <span>{label}</span>
       </SidebarMenuSubButton>
     </SidebarMenuSubItem>

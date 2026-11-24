@@ -1,57 +1,49 @@
 "use client";
 
-import { ListFilter } from "lucide-react";
-
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { DateField } from "@/components/shared/date-field";
-import { ChoiceField, FormError, TextField } from "@/components/shared/form-fields";
-import { Button } from "@/components/ui/button";
+import { FilterToolbar, type FilterChoice } from "@/components/shared/filter-toolbar";
 import { categoryLabels } from "@/lib/domain/production-input";
-import { cashFilterLabels, reportNames, reportQuerySchema, type ReportFamily, type ReportInput } from "@/lib/domain/report";
+import { cashFilterLabels, reportNames, reportPeriod, type ReportFamily, type ReportInput } from "@/lib/domain/report";
 import { resellerCategoryLabels } from "@/lib/domain/reseller";
+import { tableHref } from "@/lib/domain/table-sort";
+import { businessDate } from "@/lib/format";
 import type { ReportFilters as Options } from "@/server/services/reports";
 
 const all = { value: "", label: "Semua" };
+const choices = (labels: Record<string, string>) => [all, ...Object.entries(labels).map(([value, label]) => ({ value, label }))];
 
 export function ReportFilters({ selected, options, from, to }: {
   selected: ReportInput & { jenis: ReportFamily }; options: Options; from: string; to: string;
 }) {
-  const router = useRouter();
-  const [family, setFamily] = useState(selected.jenis);
-  const [message, setMessage] = useState("");
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const parsed = reportQuerySchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
-    if (!parsed.success) return setMessage(parsed.error.issues[0].message);
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(parsed.data)) if (value) query.set(key, value);
-    setMessage("");
-    router.push(`/laporan?${query}`, { scroll: false });
+  const today = businessDate();
+  const defaultPeriod = reportPeriod({}, today);
+  const applied = Object.fromEntries(Object.entries({ ...selected, mulai: from, akhir: to })
+    .filter((entry): entry is [string, string] => Boolean(entry[1])));
+  const defaultFamily = options.families[0];
+  function fields({ jenis }: Record<string, string>): FilterChoice[] {
+    return [
+      ...(options.families.length > 1 ? [{
+        name: "jenis", label: "Jenis laporan", choices: options.families.map((value) => ({ value, label: reportNames[value] })),
+      }] : []),
+      ...(jenis === "operasional" ? [
+        { name: "kandang", label: "Kandang", choices: [all, ...options.barns] },
+        { name: "kelompok", label: "Kelompok", choices: [all, ...options.flocks] },
+      ] : []),
+      ...(jenis !== "keuangan" ? [{ name: "kategori", label: "Kategori telur", choices: choices(jenis === "reseller" ? resellerCategoryLabels : categoryLabels) }] : []),
+      ...(jenis !== "operasional" ? [{ name: "transaksi", label: "Jenis kas", choices: choices(cashFilterLabels) }] : []),
+    ];
   }
 
-  const categories = Object.entries(family === "reseller" ? resellerCategoryLabels : categoryLabels).map(([value, label]) => ({ value, label }));
-  return (
-    <form onSubmit={submit} noValidate className="space-y-3">
-      <div className="grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ChoiceField name="jenis" label="Jenis laporan" value={family}
-          choices={options.families.map((value) => ({ value, label: reportNames[value] }))}
-          onValueChange={(value) => { if (value && options.families.includes(value as ReportFamily)) setFamily(value as ReportFamily); }} />
-        <DateField name="mulai" label="Mulai (WIB)" defaultValue={from} />
-        <DateField name="akhir" label="Akhir (WIB)" defaultValue={to} />
-        {family === "operasional" && <>
-          <ChoiceField name="kandang" label="Kandang" value={selected.kandang ?? ""} choices={[all, ...options.barns]} />
-          <ChoiceField name="kelompok" label="Kelompok" value={selected.kelompok ?? ""} choices={[all, ...options.flocks]} />
-        </>}
-        {family !== "keuangan" && <ChoiceField name="kategori" label="Kategori telur" value={selected.kategori ?? ""} choices={[all, ...categories]} />}
-        {family !== "operasional" && <ChoiceField name="transaksi" label="Jenis kas" value={selected.transaksi ?? ""} choices={[
-          all, ...Object.entries(cashFilterLabels).map(([value, label]) => ({ value, label })),
-        ]} />}
-        <TextField name="cari" label="Pencarian rincian" placeholder="Ketik kata kunci" defaultValue={selected.cari ?? ""} />
-      </div>
-      <FormError message={message} />
-      <Button type="submit" variant="outline" className="min-h-10"><ListFilter aria-hidden="true" />Terapkan filter</Button>
-    </form>
-  );
+  return <FilterToolbar applied={applied} defaults={{ jenis: defaultFamily }} searchLabel="Pencarian rincian"
+    period={{ from, to, today, defaultFrom: defaultPeriod.from, defaultTo: defaultPeriod.to }}
+    fields={fields} normalize={(values) => {
+      const normalized = { ...values, jenis: values.jenis || defaultFamily };
+      const active = fields(normalized);
+      for (const name of ["kandang", "kelompok", "kategori", "transaksi"]) {
+        if (!active.find((field) => field.name === name)?.choices.some(({ value }) => value === normalized[name as keyof typeof normalized])) {
+          Object.assign(normalized, { [name]: "" });
+        }
+      }
+      return normalized;
+    }}
+    href={(values) => tableHref("/laporan", values)} />;
 }

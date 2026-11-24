@@ -22,5 +22,5 @@ export function ledgerQuery(raw: Record<string, unknown>, scope?: string, defaul
   const source = scope ? Object.fromEntries(keys.map((key) => [key, raw[tableParam(key, scope)]])) : raw;
   const period = populationPeriod({ ...source, mulai: source.mulai ?? defaultPeriod?.from, akhir: source.akhir ?? defaultPeriod?.to }, 30);
   const query = querySchema.parse(source);
-  return { ...period, search: query.cari, page: query.halaman, filter: query.filter, sort: readTableSort(source) };
+  return { ...period, search: query.cari, page: query.halaman, filter: query.filter, sort: readTableSort(source), defaultPeriod };
 }

@@ -12,6 +12,7 @@ import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from
 import { SemanticIndicator, StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus, recordStatus } from "@/lib/status-presentation";
 import { buttonVariants } from "@/components/ui/button";
+import { moduleTabHref } from "@/lib/domain/filter-query";
 import { ledgerQuery } from "@/lib/domain/ledger-query";
 import { businessDate, formatDate, formatIDR, formatQuantity } from "@/lib/format";
 import { feedSection, feedSections, feedTabSchema } from "@/lib/navigation";
@@ -186,14 +187,12 @@ function StockSection({ data, query, role, forms, view }: SectionProps & { view:
         <h2 className="text-lg font-semibold">{table.label}</h2>
         <nav className="flex flex-wrap gap-2" aria-label="Tampilan stok pakan">
           {historyLinks.map(({ tab, label }) => (
-            <Link key={tab} className={buttonVariants({ variant: "outline" })} href={`${path}?${new URLSearchParams({
-              tab, mulai: query.from, akhir: query.to, ...(query.filter ? { filter: query.filter } : {}),
-            })}`}>{label}</Link>
+            <Link key={tab} className={buttonVariants({ variant: "outline" })} href={moduleTabHref(path, tab, { mulai: query.from, akhir: query.to, filter: query.filter })}>{label}</Link>
           ))}
         </nav>
       </div>
       <LedgerTable path={path} tab={view} query={query} label={table.label} rows={table.rows}
-        columns={table.columns} choices={forms.products} filterLabel="Pakan"
+        columns={table.columns} snapshot={view === "stok"} choices={forms.products} filterLabel="Pakan"
         empty={data.products.length === 0 ? <EmptyState title="Belum ada jenis pakan" description={administrator
           ? "Daftarkan jenis pakan terlebih dahulu agar stoknya bisa dicatat."
           : "Hubungi Administrator untuk mendaftarkan jenis pakan."}
