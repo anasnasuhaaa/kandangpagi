@@ -11,7 +11,7 @@
 - Last completed pre-refinement stage: **10 — Feed navigation and workflows**.
 - All nine core modules are implemented and verified locally.
 - Operational UX enhancement stages 01–14 are complete. See the [verification report](reports/OPERATIONAL_UX_ENHANCEMENT_REPORT.md).
-- Manual release instructions are in the [release runbook](../RELEASE_RUNBOOK.md).
+- The [release runbook](../RELEASE_RUNBOOK.md) covers the first Vercel release against an empty Neon database. The local verification is in the [deployment preparation report](reports/VERCEL_DEPLOYMENT_REPORT.md).
 - Git policy: local stage commits only; **NEVER PUSH**.
 
 ## Stage tracker

@@ -19,6 +19,7 @@ Daftar ini mencakup berkas yang dilacak Git dan berkas baru yang belum dilacak. 
 kandang-pagi/
 ├── .dockerignore
 ├── .env.example
+├── .env.vercel.example
 ├── .gitignore
 ├── AGENTS.md
 ├── Dockerfile
@@ -106,6 +107,7 @@ kandang-pagi/
 │   │       ├── STAGE_09_REPORT.md
 │   │       ├── STAGE_10_REPORT.md
 │   │       ├── UI_UX_REFINEMENT_REPORT.md
+│   │       ├── VERCEL_DEPLOYMENT_REPORT.md
 │   │       └── operational/
 │   │           ├── STAGE_01_REPORT.md
 │   │           ├── STAGE_02_REPORT.md
@@ -341,6 +343,8 @@ Daftar ini mengikuti [aturan `.gitignore`](.gitignore) dan aturan ignore lokal G
 ```text
 kandang-pagi/
 ├── .env.local
+├── .env.neon-production.local
+├── .env.vercel.local
 ├── .next/
 ├── next-env.d.ts
 ├── node_modules/

@@ -196,3 +196,8 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 - **Tahap 13.** Uji sentuh memakai emulasi Chromium. Footer diuji pada viewport 320 × 520. Keyboard virtual fisik tidak tersedia. Hasil panen yang sudah tercatat tetap dihitung pada KPI parsial, dengan hari lengkap tetap ditandai untuk grafik dan rasio.
 
 - **Tahap 14.** Verifikasi memakai basis data loopback terpisah untuk integrasi dan browser, serta cermin Poppins WOFF2 sementara untuk build. Uji lintas tabel memeriksa kolom data yang dapat diurutkan dan kolom Detail yang khusus membuka rincian.
+
+## Persiapan rilis Vercel
+
+- URL pooled role runtime dipakai di Vercel Production. URL direct role pemilik dipakai oleh CLI rilis. Berkas `.env.vercel.local` memuat asal dan secret Better Auth produksi. Berkas `.env.neon-production.local` memuat pengaturan migrasi dan bootstrap.
+- Kunci dan endpoint ImageKit memakai akun pengembangan yang sama atas permintaan pengguna. Bukti produksi memakai folder `/kandang-pagi/production/receipts`. Kunci privat diisi langsung sebagai Secret di Vercel.

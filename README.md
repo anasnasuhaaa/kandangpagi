@@ -24,7 +24,7 @@ Jalankan `npm test` untuk uji unit. Siapkan basis data PostgreSQL lokal baru den
 
 ### Rilis manual
 
-Tinjau berkas SQL dalam `db/migrations` dan buat cadangan produksi. Dalam lingkungan migrasi terpisah, arahkan `DATABASE_URL` ke basis data produksi, atur `DATABASE_TARGET=production` dan jalankan `npm run db:migrate -- --production` secara eksplisit. Untuk bootstrap pertama di produksi, jalankan `npm run db:bootstrap-admin -- --production` dengan konfigurasi yang sama dan masukkan kata sandi di terminal. Atur `BETTER_AUTH_URL` ke asal URL Vercel Production yang stabil dan simpan rahasia di konfigurasi Vercel.
+Ikuti [panduan deploy Vercel dan inisialisasi Neon](codex/RELEASE_RUNBOOK.md). Gunakan [template Production](.env.vercel.example) untuk mengisi Environment Variables di Vercel.
 
 ## Bukti transaksi
 
