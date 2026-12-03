@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowDownLeft, ArrowUpRight, Bird, Boxes, ChartNoAxesCombined, Download, Scale, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bird, ChartNoAxesCombined, Download, Gauge, Percent, Scale, Wallet, Wheat, type LucideIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ReportFilters } from "@/components/reports/report-filters";
 import { ReportTable } from "@/components/reports/report-table";
 import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
+import type { SemanticTone } from "@/lib/status-presentation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { reportQuerySchema, reportSectionAnchor } from "@/lib/domain/report";
@@ -16,9 +17,17 @@ import { reportData, reportFilters } from "@/server/services/reports";
 
 export const metadata: Metadata = { title: "Laporan" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-const metricIcons: Readonly<Record<string, typeof Bird>> = {
-  "Ternak akhir periode": Bird, "Berat panen": Scale, "Konsumsi pakan": Boxes,
-  "Saldo sebelum periode": Wallet, "Saldo akhir kas": Wallet, Pemasukan: ArrowDownLeft, Pengeluaran: ArrowUpRight,
+const metricAppearance: Record<string, { icon: LucideIcon; tone: SemanticTone }> = {
+  "Ternak akhir periode": { icon: Bird, tone: "info" },
+  HDP: { icon: Percent, tone: "adjustment" },
+  HHP: { icon: Percent, tone: "earth" },
+  "Berat panen": { icon: Scale, tone: "info" },
+  "Konsumsi pakan": { icon: Wheat, tone: "earth" },
+  FCR: { icon: Gauge, tone: "success" },
+  "Saldo sebelum periode": { icon: Wallet, tone: "adjustment" },
+  "Saldo akhir kas": { icon: Wallet, tone: "info" },
+  Pemasukan: { icon: ArrowDownLeft, tone: "success" },
+  Pengeluaran: { icon: ArrowUpRight, tone: "danger" },
 };
 const formatter = new Intl.DateTimeFormat("id-ID", { timeZone: businessTimeZone, dateStyle: "medium", timeStyle: "short" });
 
@@ -71,7 +80,8 @@ async function ReportsContent({ searchParams }: Props) {
       </CardContent>
     </Card>
     <section className={`${metricGrid} xl:grid-cols-3`} aria-label="Ringkasan laporan">
-      {report.metrics.map(({ label, value, detail }) => <MetricCard key={label} icon={metricIcons[label] ?? ChartNoAxesCombined} label={label} wide={value.startsWith("Rp")} value={value} detail={detail} />)}
+      {report.metrics.map(({ label, value, detail }) => <MetricCard key={label} label={label} wide={value.startsWith("Rp")} value={value} detail={detail}
+        {...(metricAppearance[label] ?? { icon: ChartNoAxesCombined, tone: "info" })} />)}
     </section>
     {report.sections.length > 1 && <nav className="flex flex-wrap gap-2" aria-label="Bagian laporan">
       {report.sections.map(({ title }) => <a key={title} href={`#${reportSectionAnchor(title)}`} className={buttonVariants({

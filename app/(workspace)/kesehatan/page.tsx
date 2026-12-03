@@ -61,10 +61,10 @@ async function HealthContent({ searchParams }: Props) {
     <ModuleHeader title="Kesehatan & Vaksin" description="Pantau kejadian kesehatan, jadwal dan pelaksanaan vaksin, serta periode karantina." icon={Activity} />
     <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} summary={
       <section aria-label="Ringkasan kesehatan" className={`${metricGrid} xl:grid-cols-4`}>
-        <MetricCard icon={Activity} label="Kejadian aktif" value={data.incidents.filter(({ data }) => data.status !== "resolved").length} detail={formatDate(query.to)} />
+        <MetricCard icon={Activity} tone="adjustment" label="Kejadian aktif" value={data.incidents.filter(({ data }) => data.status !== "resolved").length} detail={formatDate(query.to)} />
         <MetricCard icon={Syringe} tone="info" label="Vaksin mendatang" value={data.schedules.filter(({ status }) => status === "upcoming" || status === "today").length} />
         <MetricCard icon={TriangleAlert} tone={overdue > 0 ? "danger" : "neutral"} label="Vaksin terlambat" value={overdue} />
-        <MetricCard icon={Shield} label="Karantina aktif" value={data.quarantine.filter(({ active }) => active).length} detail={formatDate(query.to)} />
+        <MetricCard icon={Shield} tone="earth" label="Karantina aktif" value={data.quarantine.filter(({ active }) => active).length} detail={formatDate(query.to)} />
       </section>
     }>
       <LedgerTable path={path} tab={tab}

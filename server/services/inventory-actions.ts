@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import type { ActionResult } from "../auth/actions";
 import { safeError } from "./errors";
 import { adjustEggs, gradeEggs, harvestEggs, sellEggs } from "./eggs";
-import { adjustFeed, buyFeed, closeBarnFeed, createFeedProduct, issueFeed, mixFeed, openFeedStock } from "./feed";
+import { adjustFeed, buyFeed, closeBarnFeed, createFeedProduct, deleteFeedProduct, issueFeed, mixFeed, openFeedStock, updateFeedProduct } from "./feed";
 
 async function apply<T>(run: (context: Headers, raw: unknown) => Promise<T>, input: unknown): Promise<ActionResult<T>> {
   try {
@@ -18,6 +18,8 @@ async function apply<T>(run: (context: Headers, raw: unknown) => Promise<T>, inp
 }
 
 export async function createProductAction(input: unknown) { return apply(createFeedProduct, input); }
+export async function updateProductAction(input: unknown) { return apply(updateFeedProduct, input); }
+export async function deleteProductAction(input: unknown) { return apply(deleteFeedProduct, input); }
 export async function openFeedAction(input: unknown) { return apply(openFeedStock, input); }
 export async function buyFeedAction(input: unknown) { return apply(buyFeed, input); }
 export async function issueFeedAction(input: unknown) { return apply(issueFeed, input); }

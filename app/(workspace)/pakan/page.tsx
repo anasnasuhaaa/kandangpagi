@@ -5,11 +5,11 @@ import { BusinessDateValue } from "@/components/shared/business-date";
 import { tableColumn as col } from "@/components/shared/data-table";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Boxes, CalendarCheck, House, Scale, Shuffle, Warehouse } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Boxes, CalendarCheck, House, PackageCheck, Scale, Shuffle, Warehouse, Wheat } from "lucide-react";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { z } from "zod";
-import { FeedAdjustmentForm, FeedClosingForm, FeedIssueForm, FeedMixForm, FeedOpeningForm, FeedPurchaseForm, ProductForm } from "@/components/inventory/entry-forms";
+import { DeleteProductDialog, FeedAdjustmentForm, FeedClosingForm, FeedIssueForm, FeedMixForm, FeedOpeningForm, FeedPurchaseForm, ProductForm } from "@/components/inventory/entry-forms";
 import { LedgerTable, ledgerBadge, ledgerCell, type LedgerRow } from "@/components/inventory/ledger-table";
 import { EmptyState, MetricCard, metricGrid, ModuleHeader, ModuleSkeleton } from "@/components/shared/module";
 import { SemanticIndicator, StatusBadge } from "@/components/shared/status-badge";
@@ -17,6 +17,7 @@ import { activeStatus, recordStatus } from "@/lib/status-presentation";
 import { buttonVariants } from "@/components/ui/button";
 import { moduleTabHref } from "@/lib/domain/filter-query";
 import { ledgerQuery } from "@/lib/domain/ledger-query";
+import { feedProductChoices, feedProductLabels } from "@/lib/domain/production-input";
 import { businessDate, formatDate, formatIDR, formatQuantity } from "@/lib/format";
 import { feedSection, feedSections, feedTabSchema } from "@/lib/navigation";
 import type { Role } from "@/lib/roles";
@@ -32,8 +33,11 @@ const activityKinds = [
   { value: "campuran", event: "feed_mix", label: "Campur Pakan", icon: Shuffle, tone: "info" },
 ] as const;
 const activityKindSchema = z.enum(["masuk", "keluar", "campuran", ""]).catch("");
-const feedLabel = { ingredient: "Bahan pakan", complete: "Pakan siap pakai", mixed: "Pakan campuran" };
-const feedTypes = Object.entries(feedLabel).map(([value, label]) => ({ value, label }));
+const productMetrics = {
+  ingredient: { icon: Wheat, tone: "earth" },
+  complete: { icon: PackageCheck, tone: "success" },
+  mixed: { icon: Shuffle, tone: "adjustment" },
+} as const;
 const mass = (grams: number) => `${formatQuantity(grams / 1000)} kg`;
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -73,19 +77,26 @@ async function FeedContent({ searchParams }: Props) {
 }
 
 function ProductSection({ data, query, administrator }: { data: View; query: Query; administrator: boolean }) {
-  const rows = data.products.map(({ id, code, name, kind, active }): LedgerRow => ({
-    id, filter: kind, search: `${code} ${name} ${feedLabel[kind]}`,
-    cells: [code, name, feedLabel[kind], ledgerBadge(activeStatus(active))],
-  }));
+  const rows = data.products.map((product): LedgerRow => {
+    const { id, code, name, kind, active } = product;
+    return {
+      id, filter: kind, search: `${code} ${name} ${feedProductLabels[kind]}`,
+      cells: [code, name, feedProductLabels[kind], ledgerBadge(activeStatus(active))],
+      actions: administrator ? <RowActions actions={[
+        { id: "edit", label: "Edit jenis pakan", icon: "edit", content: <ProductForm product={product} /> },
+        { id: "delete", label: "Hapus jenis pakan", icon: "delete", destructive: true, content: <DeleteProductDialog product={product} /> },
+      ]} /> : undefined,
+    };
+  });
   return <>
     <ModuleHeader title={productsPage.label} description="Daftar bahan pakan, pakan siap pakai, dan hasil campuran yang dapat dipilih saat pencatatan." icon={Boxes}
       action={administrator && <ProductForm />} />
     <section className={`${metricGrid} sm:grid-cols-3`} aria-label="Ringkasan jenis pakan aktif">
-      {feedTypes.map(({ value, label }) => <MetricCard key={value} icon={Boxes} label={label}
+      {feedProductChoices.map(({ value, label }) => <MetricCard key={value} {...productMetrics[value]} label={label}
         value={data.products.filter(({ active, kind }) => active && kind === value).length} detail="Jenis aktif" />)}
     </section>
-    <LedgerTable path={path} tab={productsPage.value} query={query} label="Daftar jenis pakan" rows={rows}
-      columns={[col("code", "Kode"), col("name", "Nama pakan", "wrap"), col("category", "Jenis"), col("status", "Status")]} choices={feedTypes} filterLabel="Jenis" showPeriod={false}
+    <LedgerTable path={path} tab={productsPage.value} query={query} label="Daftar jenis pakan" rows={rows} actionsAllowed={administrator}
+      columns={[col("code", "Kode"), col("name", "Nama pakan", "wrap"), col("category", "Jenis"), col("status", "Status")]} choices={feedProductChoices} filterLabel="Jenis" showPeriod={false}
       empty={!rows.length ? <EmptyState title="Belum ada jenis pakan" description={administrator
         ? "Gunakan Tambah jenis pakan agar pakan bisa dipilih saat pencatatan."
         : "Hubungi Administrator untuk mendaftarkan jenis pakan."} /> : undefined} />
@@ -144,7 +155,7 @@ function ActivitySection({ data, query, role, forms, kind, intent }: SectionProp
     <section className={`${metricGrid} sm:grid-cols-3`} aria-label="Ringkasan aktivitas pakan">
       <MetricCard icon={ArrowDownLeft} tone="success" label="Pakan diterima gudang" value={mass(totals.masuk)} detail="Periode terpilih" />
       <MetricCard icon={ArrowUpRight} tone="info" label="Pakan dikirim ke kandang" value={mass(totals.keluar)} detail="Periode terpilih" />
-      <MetricCard icon={Shuffle} tone="info" label="Hasil campuran" value={mass(totals.campuran)} detail="Periode terpilih" />
+      <MetricCard icon={Shuffle} tone="adjustment" label="Hasil campuran" value={mass(totals.campuran)} detail="Periode terpilih" />
     </section>
     <LedgerTable path={path} tab={activityPage.value} label="Riwayat aktivitas pakan" query={query} rows={rows}
       columns={[col("date", "Tanggal", "date"), col("activity", "Aktivitas"), col("product", "Pakan", "wrap"), col("weight", "Berat", "number"), col("detail", "Rincian", "wrap"), ...(role === "abk" ? [] : [col("cost", "Biaya", "number")]), col("status", "Status")]}
@@ -183,11 +194,11 @@ function StockSection({ data, query, role, forms, view, intent }: SectionProps &
     <ModuleHeader title={stockPage.label} description="Lihat posisi gudang dan kandang. Timbang sisa pakan di akhir hari agar pemakaian bisa dihitung." icon={Boxes}
       action={canOpenRecording(intent, path, view, "sisa") && action ? <RecordingIntentScope intent="sisa">{action}</RecordingIntentScope> : action} />
     <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan stok pakan">
-      <MetricCard icon={Warehouse} label="Stok gudang" value={data.products.length ? mass(warehouse) : "Belum ada jenis pakan"} detail={summary} />
-      <MetricCard icon={House} label="Sisa terukur di kandang" value={daily.length && measured.length === daily.length
+      <MetricCard icon={Warehouse} tone="info" label="Stok gudang" value={data.products.length ? mass(warehouse) : "Belum ada jenis pakan"} detail={summary} />
+      <MetricCard icon={House} tone="earth" label="Sisa terukur di kandang" value={daily.length && measured.length === daily.length
         ? mass(barnBalances.reduce((sum, row) => sum + row.grams, 0)) : "Data belum lengkap"} detail={summary} />
-      <MetricCard icon={CalendarCheck} label="Pengukuran sisa harian" value={daily.length ? `${measured.length} dari ${daily.length}` : "Belum ada pencatatan"} detail={summary} />
-      <MetricCard icon={Scale} label="Pakan dikonsumsi" value={consumed === null ? "Data belum lengkap" : mass(consumed)} detail={summary} />
+      <MetricCard icon={CalendarCheck} tone="adjustment" label="Pengukuran sisa harian" value={daily.length ? `${measured.length} dari ${daily.length}` : "Belum ada pencatatan"} detail={summary} />
+      <MetricCard icon={Scale} tone="success" label="Pakan dikonsumsi" value={consumed === null ? "Data belum lengkap" : mass(consumed)} detail={summary} />
     </section>
     <section className="min-w-0 space-y-3" aria-label={table.label}>
       <div className="flex flex-wrap items-center justify-between gap-2">

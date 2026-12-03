@@ -201,17 +201,98 @@ test("aksesibilitas warna dan struktur di tema terang dan gelap", async ({ page 
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page);
   await selectTheme(page, "Sistem");
-  for (const theme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: theme });
-    await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+  for (const path of ["/dashboard", "/produksi-telur"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
     await page.addScriptTag({ content: axe.source });
-    const results = await page.evaluate(async () => {
-      const engine = (window as Window & { axe?: typeof axe }).axe;
-      if (!engine) throw new Error("Axe gagal dimuat");
-      return engine.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
-    });
-    expect(results.violations, theme).toEqual([]);
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+      if (path === "/produksi-telur") {
+        const cards = page.getByRole("region", { name: "Ringkasan produksi telur" }).locator("[data-slot=card]");
+        const table = page.getByRole("table", { name: "Panen" });
+        await expect(cards).toHaveCount(4);
+        const colors = await cards.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+        const tableColor = await table.evaluate((node) => getComputedStyle(node.closest("[data-slot=card]")!).backgroundColor);
+        expect(new Set([...colors, tableColor]).size).toBe(5);
+      }
+      const results = await page.evaluate(async () => {
+        const engine = (window as Window & { axe?: typeof axe }).axe;
+        if (!engine) throw new Error("Axe gagal dimuat");
+        return engine.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
+      });
+      expect(results.violations, `${path} ${theme}`).toEqual([]);
+    }
   }
+});
+
+test("admin mengedit dan menghapus jenis pakan dengan konfirmasi dan toast bawaan", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await signIn(page);
+  await selectTheme(page, "Sistem");
+  await page.goto("/pakan?tab=jenis");
+  await page.getByRole("button", { name: "Tambah jenis pakan" }).click();
+  const create = page.getByRole("dialog", { name: "Tambah jenis pakan" });
+  await create.getByLabel("Kode pakan").fill("UJI-EDIT");
+  await create.getByLabel("Nama pakan").fill("Pakan Sebelum Edit");
+  await create.getByRole("combobox", { name: "Jenis" }).click();
+  await page.getByRole("option", { name: "Bahan pakan", exact: true }).click();
+  await create.getByRole("button", { name: "Simpan pencatatan" }).click();
+  await expect(create).toBeHidden();
+
+  const table = page.getByRole("table", { name: "Daftar jenis pakan" });
+  const findRow = (name: string) => table.getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) });
+  const openAction = async (row: Locator, label: string) => {
+    await row.getByRole("button", { name: "Buka tindakan" }).click();
+    await page.getByRole("menuitem", { name: label }).click();
+  };
+  async function checkToast(message: string, type: "success" | "error", theme: "light" | "dark") {
+    const tray = page.locator("[data-sonner-toaster]");
+    const toast = tray.locator(`[data-sonner-toast][data-type="${type}"]`).filter({ hasText: message });
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveAttribute("data-rich-colors", "true");
+    await expect(tray).toHaveAttribute("data-sonner-theme", theme);
+    await expect(tray).toHaveAttribute("data-x-position", "right");
+    await expect(tray).toHaveAttribute("data-y-position", "top");
+    const [red, green, blue] = await toast.evaluate((node) => getComputedStyle(node).color.match(/\d+/g)!.map(Number));
+    expect(type === "success" ? green > red && green > blue : red > green && red > blue).toBe(true);
+  }
+
+  await openAction(findRow("Pakan Sebelum Edit"), "Edit jenis pakan");
+  const edit = page.getByRole("dialog", { name: "Edit jenis pakan" });
+  await expect(edit.getByLabel("Kode pakan")).toHaveValue("UJI-EDIT");
+  await expect(edit.getByLabel("Nama pakan")).toHaveValue("Pakan Sebelum Edit");
+  await expect(edit.getByRole("combobox", { name: "Jenis" }).locator("[data-slot=select-value]")).toHaveText("Bahan pakan");
+  await edit.getByLabel("Kode pakan").fill("X");
+  await edit.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(edit.getByText(/Gunakan 2–24 huruf/)).toBeVisible();
+  await edit.getByLabel("Kode pakan").fill("UJI-BARU");
+  await edit.getByLabel("Nama pakan").fill("Pakan Setelah Edit");
+  await edit.getByRole("combobox", { name: "Jenis" }).click();
+  await page.getByRole("option", { name: "Pakan siap pakai", exact: true }).click();
+  await edit.getByRole("button", { name: "Simpan perubahan" }).click();
+  await checkToast("Jenis pakan berhasil diperbarui.", "success", "light");
+
+  const updated = findRow("Pakan Setelah Edit");
+  await expect(updated.getByRole("cell", { name: "Pakan siap pakai" })).toBeVisible();
+  await openAction(updated, "Hapus jenis pakan");
+  const confirm = page.getByRole("alertdialog", { name: "Hapus jenis pakan?" });
+  await expect(confirm.getByRole("textbox")).toHaveCount(0);
+  await expect(confirm.getByText(/Pakan Setelah Edit akan dihapus permanen/)).toBeVisible();
+  await confirm.getByRole("button", { name: "Batal" }).click();
+  await expect(updated.getByRole("button", { name: "Buka tindakan" })).toBeFocused();
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await openAction(updated, "Hapus jenis pakan");
+  await confirm.getByRole("button", { name: "Hapus permanen" }).click();
+  await checkToast("Jenis pakan berhasil dihapus.", "success", "dark");
+  await expect(updated).toHaveCount(0);
+
+  await page.route("**/pakan?tab=jenis", (route) => route.request().method() === "POST" ? route.abort() : route.continue());
+  await selectTheme(page, "Terang");
+  await checkToast("Tema gagal disimpan.", "error", "dark");
 });
 
 test("akun baru, aktivasi, reset, izin ABK, dan keluar", async ({ page, browser, request }) => {
@@ -516,6 +597,16 @@ test("jenis pakan, pembelian, pengiriman, sisa harian, dan produksi telur pada 3
   await page.getByRole("button", { name: "Ringkasan", exact: true }).click();
   await expect(page.getByText(/Coklat 45 · Putih 20 · Cacat 10/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.goto("/pakan?tab=jenis");
+  const usedProduct = page.getByRole("table", { name: "Daftar jenis pakan" }).getByRole("row").filter({ hasText: "P-UJI" });
+  await usedProduct.getByRole("button", { name: "Buka tindakan" }).click();
+  await page.getByRole("menuitem", { name: "Hapus jenis pakan" }).click();
+  const blocked = page.getByRole("alertdialog", { name: "Hapus jenis pakan?" });
+  await blocked.getByRole("button", { name: "Hapus permanen" }).click();
+  await expect(blocked.getByText(/harus disimpan untuk riwayat/)).toBeVisible();
+  await blocked.getByRole("button", { name: "Batal" }).click();
+  await expect(usedProduct).toBeVisible();
 });
 
 test("kesehatan, kas, dan persetujuan koreksi", async ({ page, browser }) => {

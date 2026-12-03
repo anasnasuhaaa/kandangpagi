@@ -201,3 +201,8 @@ Never delete decisions; mark superseded with a pointer to the replacement.
 
 - URL pooled role runtime dipakai di Vercel Production. URL direct role pemilik dipakai oleh CLI rilis. Berkas `.env.vercel.local` memuat asal dan secret Better Auth produksi. Berkas `.env.neon-production.local` memuat pengaturan migrasi dan bootstrap.
 - Kunci dan endpoint ImageKit memakai akun pengembangan yang sama atas permintaan pengguna. Bukti produksi memakai folder `/kandang-pagi/production/receipts`. Kunci privat diisi langsung sebagai Secret di Vercel.
+
+## Summary cards and feed catalog maintenance
+
+- **A029, 2026-12-03, Stage 11.** Reuse the existing semantic light/dark tokens for summary surfaces, borders, values, and icon accents. Sonner owns toast colors and follows the application theme at the top right.
+- **A030, 2026-12-03, Stage 11.** Administrators edit feed codes, names, and categories by stable product ID. Hard deletion applies to catalog rows without transaction references. Existing restrictive foreign keys protect purchases, mixing inputs and outputs, stock movements, and daily readings. A confirmation dialog is sufficient, and the service records actor, date, request ID, and catalog snapshots in the audit log.

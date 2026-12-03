@@ -25,6 +25,10 @@ export const productSchema = z.object({
   name: nameSchema,
   kind: z.enum(["ingredient", "complete", "mixed"], { error: "Pilih jenis pakan." }),
 });
+export const updateProductSchema = productSchema.extend({ productId: uuidSchema });
+export const deleteProductSchema = z.object({ requestKey: requestKeySchema, productId: uuidSchema });
+export const feedProductLabels = { ingredient: "Bahan pakan", complete: "Pakan siap pakai", mixed: "Pakan campuran" };
+export const feedProductChoices = productSchema.shape.kind.options.map((value) => ({ value, label: feedProductLabels[value] }));
 export const feedOpeningSchema = z.object({ ...feed, barnId: optionalId, grams: positiveKg, value: rupiahSchema, note: adjustmentReason });
 export const feedPurchaseSchema = z.object({ ...feed, grams: positiveKg, total: positiveIdr, supplier: nameSchema });
 export const feedIssueSchema = z.object({ ...barnFeed, grams: positiveKg });

@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, Ellipsis, FileText, History, Pencil, Plus, Shield, X } from "lucide-react";
+import { Check, Ellipsis, FileText, History, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { createContext, Fragment, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-const icons = { check: Check, file: FileText, history: History, edit: Pencil, add: Plus, access: Shield, cancel: X };
+const icons = { check: Check, file: FileText, history: History, edit: Pencil, add: Plus, access: Shield, cancel: X, delete: Trash2 };
 export type RowAction = {
   id: string;
   label: string;

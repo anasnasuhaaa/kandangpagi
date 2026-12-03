@@ -1,21 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useRowAction } from "@/components/shared/row-actions";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { FormError, type FieldErrors } from "@/components/shared/form-fields";
 import {
-  categoryLabels, eggSaleTotal, positiveIdr, positivePieces, eggAdjustmentSchema, feedAdjustmentSchema, feedClosingSchema, feedIssueSchema,
-  feedMixSchema, feedOpeningSchema, feedPurchaseSchema, gradingSchema, harvestSchema, productSchema, saleSchema, sortedCategories,
+  categoryLabels, deleteProductSchema, eggSaleTotal, positiveIdr, positivePieces, eggAdjustmentSchema, feedAdjustmentSchema, feedClosingSchema, feedIssueSchema,
+  feedMixSchema, feedOpeningSchema, feedProductChoices, feedPurchaseSchema, gradingSchema, harvestSchema, productSchema, saleSchema, sortedCategories, updateProductSchema,
 } from "@/lib/domain/production-input";
 import { formatIDR, formatQuantity } from "@/lib/format";
 import { kilogramsSchema, rupiahSchema } from "@/lib/validation";
 import {
-  adjustEggsAction, adjustFeedAction, buyFeedAction, closeFeedAction, createProductAction, gradeEggsAction,
-  harvestEggsAction, issueFeedAction, mixFeedAction, openFeedAction, sellEggsAction,
+  adjustEggsAction, adjustFeedAction, buyFeedAction, closeFeedAction, createProductAction, deleteProductAction, gradeEggsAction,
+  harvestEggsAction, issueFeedAction, mixFeedAction, openFeedAction, sellEggsAction, updateProductAction,
 } from "@/server/services/inventory-actions";
 import { amountField, dateField, LedgerFields, LedgerForm, selectField, textField, type Choice, type LedgerField, type RawForm } from "./ledger-form";
 
-const kinds = [{ value: "ingredient", label: "Bahan pakan" }, { value: "complete", label: "Pakan siap pakai" }, { value: "mixed", label: "Pakan campuran" }];
 const categoryChoices = sortedCategories.map((value) => ({ value, label: categoryLabels[value] }));
 const signChoices = [{ value: "increase", label: "Tambah stok" }, { value: "decrease", label: "Kurangi stok" }];
 const barnOrWarehouse = (barns: Choice[]) => [{ value: "", label: "Gudang" }, ...barns];
@@ -26,9 +32,66 @@ type FeedProps = { today: string; products: Choice[]; barns: Choice[] };
 type FeedActivityTrigger = { triggerVariant?: React.ComponentProps<typeof Button>["variant"] };
 type EggProps = { today: string; barns: Choice[]; flocks: Choice[]; lots: Choice[] };
 
-export function ProductForm() {
-  return <LedgerForm title="Tambah jenis pakan" description="Beri kode dan nama untuk pakan atau bahan yang akan dicatat."
-    schema={productSchema} action={createProductAction} fields={[textField("code", "Kode pakan"), textField("name", "Nama pakan"), selectField("kind", "Jenis", kinds)]} />;
+type FeedProduct = { id: string; code: string; name: string; kind: string };
+
+export function ProductForm({ product }: { product?: FeedProduct }) {
+  return <LedgerForm title={product ? "Edit jenis pakan" : "Tambah jenis pakan"} intentIcon={product ? "edit" : "create"}
+    description={product ? "Perbarui kode, nama, atau jenis pakan." : "Beri kode dan nama untuk pakan atau bahan yang akan dicatat."}
+    schema={product ? updateProductSchema : productSchema} action={product ? updateProductAction : createProductAction}
+    prepare={product ? (raw) => ({ ...raw, productId: product.id }) : undefined}
+    submitLabel={product ? "Simpan perubahan" : undefined} successMessage={product ? "Jenis pakan berhasil diperbarui." : undefined}
+    fields={[textField("code", "Kode pakan", product?.code), textField("name", "Nama pakan", product?.name),
+      selectField("kind", "Jenis", feedProductChoices, product?.kind)]} />;
+}
+
+export function DeleteProductDialog({ product }: { product: Pick<FeedProduct, "id" | "name"> }) {
+  const launch = useRowAction();
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function removeProduct() {
+    if (!launch || pending) return;
+    const input = deleteProductSchema.safeParse({ requestKey: launch.requestKey, productId: product.id });
+    if (!input.success) {
+      setMessage(input.error.issues[0].message);
+      return;
+    }
+    setPending(true);
+    setMessage("");
+    try {
+      const result = await deleteProductAction(input.data);
+      if (!result.ok) {
+        setMessage(result.message);
+        return;
+      }
+      launch.close();
+      toast.success("Jenis pakan berhasil dihapus.");
+      router.refresh();
+    } catch {
+      setMessage("Jenis pakan gagal dihapus. Coba lagi.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <AlertDialog open={launch?.open ?? false} onOpenChange={(open) => { if (!open && !pending) launch?.close(); }}>
+    <AlertDialogContent finalFocus={launch?.trigger} className="w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto">
+      <AlertDialogHeader>
+        <AlertDialogTitle>Hapus jenis pakan?</AlertDialogTitle>
+        <AlertDialogDescription className="wrap-anywhere">
+          {product.name} akan dihapus permanen dari daftar jenis pakan.
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <FormError message={message} />
+      <AlertDialogFooter>
+        <AlertDialogCancel className="min-h-11 sm:min-h-9" disabled={pending}>Batal</AlertDialogCancel>
+        <Button type="button" variant="destructive" className="min-h-11 sm:min-h-9" disabled={pending} onClick={removeProduct}>
+          {pending ? "Menghapus…" : "Hapus permanen"}
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
 }
 
 export function FeedOpeningForm({ today, products, barns }: FeedProps) {

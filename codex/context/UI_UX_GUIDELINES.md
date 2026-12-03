@@ -54,7 +54,8 @@ Permission-hide inaccessible modules and protect routes server-side. Within each
 - Sort monetary amounts as bigint and weights in grams. Compare labels with Indonesian collation. Use nulls last and stable ties. Group incompatible dimensions by unit before comparing their quantities. Choose a clear primary key for composite columns.
 - Keep the authorized action column stable across pages and put it at the right of the table scroll region. Render an ellipsis only on rows with authorized actions. Read-only Detail sheets expose the same displayed fields, including any columns hidden by the column picker. Keep essential identity and the active sort column visible.
 - Use `StatusBadge` for lifecycle, eligibility or category and `SemanticIndicator` for directions and movement types. Green indicates success, amber pending or attention, red rejected or overdue, blue scheduled or informational, purple adjustments and revisions, and gray inactive, archived or opening balances. The indicator always includes a readable label. Colors for egg categories distinguish ungraded, brown, white and defective eggs.
-- Keep `MetricCard` neutral. Use a compact Lucide icon and a semantic tone for the icon when the underlying data warrants it. Keep values tabular and retain the distinction between zero and missing observations.
+- Distinguish `MetricCard` from tables with tinted surfaces, compact Lucide icons on inset tiles, and tabular values. Use the shared light/dark palette, retaining the distinction between zero and missing observations.
+- Place Sonner notifications in the top right with Sonner's built-in rich colors and the active light/dark theme.
 
 ## Forms
 

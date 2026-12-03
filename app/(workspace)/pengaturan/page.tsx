@@ -74,7 +74,7 @@ async function AccountsContent({ search, page, ownId, sort, size }: { search: st
   const query = { tab: "akun", cari: search, ukuran: pageSizeQuery(pageSize) };
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3"><MetricCard icon={Users} label={search ? "Hasil pencarian" : "Total akun"} value={total} /></div>
+      <div className="grid gap-3 sm:grid-cols-3"><MetricCard icon={Users} tone="info" label={search ? "Hasil pencarian" : "Total akun"} value={total} /></div>
       <DataTable label="Akun pengguna"
         columns={[...accountColumns, actionColumn]} bounded={rows.length > 15}
         sorting={{ path, query, current: currentSort }}

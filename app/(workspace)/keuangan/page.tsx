@@ -89,10 +89,10 @@ async function FinanceContent({ searchParams }: Props) {
     <ModuleHeader title="Keuangan" description="Tinjau saldo kas, pemasukan, pengeluaran dan sumber transaksinya." icon={Wallet} />
     <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={
       <section aria-label="Ringkasan kas" className={`${metricGrid} xl:grid-cols-4`}>
-        <MetricCard wide icon={Wallet} label="Saldo kas" value={data.count ? formatIDR(data.balance) : "Belum ada catatan"} detail={formatDate(query.to)} />
+        <MetricCard wide icon={Wallet} tone="info" label="Saldo kas" value={data.count ? formatIDR(data.balance) : "Belum ada catatan"} detail={formatDate(query.to)} />
         <MetricCard wide icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.income)} detail="Periode terpilih" />
         <MetricCard wide icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.expense)} detail="Periode terpilih" />
-        <MetricCard wide icon={ArrowLeftRight} label="Arus kas bersih" value={formatIDR(data.net)} detail="Pemasukan dikurangi pengeluaran" />
+        <MetricCard wide icon={ArrowLeftRight} tone="adjustment" label="Arus kas bersih" value={formatIDR(data.net)} detail="Pemasukan dikurangi pengeluaran" />
       </section>
     }>
       <div className="space-y-5">

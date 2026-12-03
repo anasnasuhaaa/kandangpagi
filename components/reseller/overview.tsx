@@ -36,12 +36,12 @@ export function ResellerOverview({ data, period, stockHome, today }: {
 
   return <section aria-label="Ringkasan reseller" className="space-y-3">
     <div className={`${metricGrid} xl:grid-cols-4`}>
-      <MetricCard icon={Boxes} label="Stok tersedia" value={`${formatQuantity(Object.values(data.balances).reduce((sum, value) => sum + value, 0))} butir`} detail={asOf} />
-      {stockHome && <MetricCard icon={ArrowUpRight} href={to("penjualan")} label="Telur terjual"
+      <MetricCard icon={Boxes} tone="earth" label="Stok tersedia" value={`${formatQuantity(Object.values(data.balances).reduce((sum, value) => sum + value, 0))} butir`} detail={asOf} />
+      {stockHome && <MetricCard icon={ArrowUpRight} tone="adjustment" href={to("penjualan")} label="Telur terjual"
         value={`${formatQuantity([...sold.values()].reduce((sum, value) => sum + value, 0))} butir`} detail="Periode terpilih" />}
       <MetricCard wide icon={ArrowDownLeft} tone="success" label="Pemasukan" value={formatIDR(data.finance.income)} detail="Periode terpilih" />
       {!stockHome && <MetricCard wide icon={ArrowUpRight} tone="danger" label="Pengeluaran" value={formatIDR(data.finance.expense)} detail="Periode terpilih" />}
-      <MetricCard wide icon={Wallet} href={stockHome ? to("kas") : undefined} label="Saldo kas" value={formatIDR(data.finance.balance)} detail={asOf} />
+      <MetricCard wide icon={Wallet} tone="info" href={stockHome ? to("kas") : undefined} label="Saldo kas" value={formatIDR(data.finance.balance)} detail={asOf} />
     </div>
     {stockHome && <>
       <QuickRecording today={today} actions={["reseller-masuk", ...(period.to === today && Object.values(data.balances).some((balance) => balance > 0) ? ["reseller-jual" as const] : []), "reseller-kas"]} />

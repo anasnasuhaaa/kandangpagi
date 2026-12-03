@@ -2,7 +2,7 @@ import { RecordingIntentScope } from "@/components/shared/recording-intent";
 import { canOpenRecording } from "@/lib/domain/recording-intent";
 import { tableColumn as col, type DataColumn } from "@/components/shared/data-table";
 import type { Metadata } from "next";
-import { ArrowDownToLine, Boxes, Egg, ListFilter, Scale, ShoppingBasket, SlidersHorizontal } from "lucide-react";
+import { ArrowDownToLine, Egg, ListChecks, ListFilter, PackageCheck, Scale, ShoppingBasket, SlidersHorizontal } from "lucide-react";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -85,10 +85,10 @@ async function EggContent({ searchParams }: Props) {
     <ModuleHeader title="Produksi Telur" description="Catat panen aktual, sortir per lot, stok kategori dan penjualan lunas." icon={Egg} />
     <ModuleTabs path={path} tab={tab} tabs={tabs} applied={{ mulai: query.from, akhir: query.to }} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={
       <section className={`${metricGrid} xl:grid-cols-4`} aria-label="Ringkasan produksi telur">
-        <MetricCard icon={Egg} label="Panen tercatat" value={inPeriod.length ? pieces(inPeriod.reduce((sum, row) => sum + row.pieces, 0)) : "Data belum lengkap"} detail="Seluruh telur termasuk Cacat" />
-        <MetricCard icon={Scale} label="Berat panen terukur" value={measured ? `${formatQuantity(inPeriod.reduce((sum, row) => sum + (row.grams ?? 0), 0) / 1000)} kg` : "Data belum lengkap"} detail="Dalam periode terpilih" />
-        <MetricCard icon={ListFilter} label="Belum Disortir" value={pieces(data.stock.balances.ungraded)} detail={formatDate(query.to)} />
-        <MetricCard icon={Boxes} label="Stok sudah disortir" value={pieces(sortedCategories.reduce((sum, category) => sum + data.stock.balances[category], 0))} detail={sortedCategories.map((category) => `${categoryLabels[category]} ${formatQuantity(data.stock.balances[category])}`).join(" · ")} />
+        <MetricCard icon={Egg} tone="earth" label="Panen tercatat" value={inPeriod.length ? pieces(inPeriod.reduce((sum, row) => sum + row.pieces, 0)) : "Data belum lengkap"} detail="Seluruh telur termasuk Cacat" />
+        <MetricCard icon={Scale} tone="info" label="Berat panen terukur" value={measured ? `${formatQuantity(inPeriod.reduce((sum, row) => sum + (row.grams ?? 0), 0) / 1000)} kg` : "Data belum lengkap"} detail="Dalam periode terpilih" />
+        <MetricCard icon={ListChecks} tone="warning" label="Belum Disortir" value={pieces(data.stock.balances.ungraded)} detail={formatDate(query.to)} />
+        <MetricCard icon={PackageCheck} tone="success" label="Stok sudah disortir" value={pieces(sortedCategories.reduce((sum, category) => sum + data.stock.balances[category], 0))} detail={sortedCategories.map((category) => `${categoryLabels[category]} ${formatQuantity(data.stock.balances[category])}`).join(" · ")} />
       </section>
     }>
       <LedgerTable path={path} tab={tab} label={title} rows={rows} columns={columns} query={query} choices={selected} snapshot={tab === "stok"} />

@@ -93,10 +93,10 @@ async function PopulationContent({ searchParams }: Props) {
       <ModuleHeader title="Populasi Ternak" description="Pantau penempatan ternak dan perubahan jumlah per tanggal operasional." icon={House} />
       <ModuleTabs path={path} tab={tab} tabs={tabs} applied={query} action={contextualAction} collapseSummary={tab !== tabs[0].value} summary={
         <section aria-label="Ringkasan populasi" className={`${metricGrid} xl:grid-cols-4`}>
-          <MetricCard icon={Bird} label="Ternak hidup" value={date.known ? `${formatQuantity(date.hens)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
-          <MetricCard icon={Users} label="Kelompok aktif" value={date.known ? formatQuantity(date.activeFlocks) : "Belum ada data"} detail={formatDate(date.day)} />
-          <MetricCard icon={CircleMinus} label="Kematian tercatat" value={date.known ? `${formatQuantity(date.deaths)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
-          <MetricCard icon={House} label="Kandang aktif saat ini" value={formatQuantity(data.barnOptions.filter(({ active }) => active).length)} />
+          <MetricCard icon={Bird} tone="info" label="Ternak hidup" value={date.known ? `${formatQuantity(date.hens)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
+          <MetricCard icon={Users} tone="adjustment" label="Kelompok aktif" value={date.known ? formatQuantity(date.activeFlocks) : "Belum ada data"} detail={formatDate(date.day)} />
+          <MetricCard icon={CircleMinus} tone={date.deaths > 0 ? "danger" : "neutral"} label="Kematian tercatat" value={date.known ? `${formatQuantity(date.deaths)} ekor` : "Belum ada data"} detail={formatDate(date.day)} />
+          <MetricCard icon={House} tone="earth" label="Kandang aktif saat ini" value={formatQuantity(data.barnOptions.filter(({ active }) => active).length)} />
         </section>
       }>
         <DataTable label={title} columns={[...columns, ...(wide ? [detailsColumn] : []), ...(hasActions ? [actionColumn] : [])]} visibility={wide} sorting={{ path, query, current: sort }} bounded={rows.length > 15}

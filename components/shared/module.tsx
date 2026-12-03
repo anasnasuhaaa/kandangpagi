@@ -62,22 +62,27 @@ export function MetricCard({ label, value, detail, icon: Icon, tone = "neutral",
 }) {
   const unavailable = value == null || ["Data belum lengkap", "Belum ada data", "Belum ada catatan", "Belum ada pencatatan"].includes(String(value));
   const explanation = typeof value === "string" ? value : "Data belum lengkap";
-  return <Card size={compact ? "sm" : "default"} className={cn("relative min-w-0", wide && "min-[350px]:col-span-2 md:col-span-1", href && "focus-within:ring-primary hover:ring-primary/50")}>
+  return <Card size={compact ? "sm" : "default"} className={cn(
+    "relative min-w-0 border bg-linear-to-br from-transparent to-card/45 ring-0",
+    semanticStyles[tone],
+    wide && "min-[350px]:col-span-2 md:col-span-1",
+    href && "transition-colors hover:border-current focus-within:ring-2 focus-within:ring-current motion-reduce:transition-none",
+  )}>
     <CardContent>
-      <div className="flex min-w-0 items-start gap-2">
-        {Icon && <span className={cn("grid size-6 shrink-0 place-items-center rounded-md border sm:size-8", semanticStyles[tone])}>
-          <Icon className="size-3.5 sm:size-4" aria-hidden="true" />
-        </span>}
-        <p className="min-w-0 flex-1 self-center wrap-anywhere text-xs font-medium leading-snug text-muted-foreground sm:text-sm">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <p className="min-w-0 flex-1 wrap-anywhere text-xs font-medium leading-snug text-foreground sm:text-sm">
           {href ? <Link href={href} className="after:absolute after:inset-0">{label}<ArrowUpRight aria-hidden="true" className="ml-1 inline size-3" /></Link> : label}
         </p>
         {help && <Popover>
           <PopoverTrigger render={<Button aria-label={`Penjelasan ${label}`} variant="ghost" size="icon-sm" className="relative z-10 -m-1 shrink-0" />}><CircleHelp aria-hidden="true" /></PopoverTrigger>
           <PopoverContent aria-label={label} className="max-w-[calc(100vw-2rem)]">{help}</PopoverContent>
         </Popover>}
+        {Icon && <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card/85 shadow-xs ring-1 ring-black/5 sm:size-10 sm:rounded-2xl dark:ring-white/10">
+          <Icon className="size-4 sm:size-5" strokeWidth={1.65} aria-hidden="true" />
+        </span>}
       </div>
-      <div className="mt-1 wrap-anywhere text-lg leading-snug font-semibold tracking-tight tabular-nums sm:text-xl">{unavailable ? "—" : value}</div>
-      {(unavailable || detail) && <p className="mt-0.5 wrap-anywhere text-xs/5 text-muted-foreground">
+      <div className="mt-2 wrap-anywhere text-xl leading-snug font-semibold tracking-tight tabular-nums sm:text-2xl">{unavailable ? "—" : value}</div>
+      {(unavailable || detail) && <p className="mt-0.5 wrap-anywhere text-xs/5 text-foreground/75">
         {unavailable ? [explanation, detail !== explanation ? detail : undefined].filter(Boolean).join(" · ") : detail}
       </p>}
     </CardContent>

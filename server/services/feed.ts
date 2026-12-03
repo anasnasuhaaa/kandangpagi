@@ -1,14 +1,15 @@
-import { and, asc, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
+import { and, asc, DrizzleQueryError, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
+import postgres from "postgres";
 import { database, type Transaction } from "../../db";
 import {
   barnFeedCloses, barns, farmCash, farmEvents, feedMixInputs, feedMixes, feedMovements, feedProducts, feedReceipts,
 } from "../../db/schema";
 import { InventoryConflict, reconcileFeed, type FeedDelta, type FeedRecord } from "../../lib/domain/inventory";
 import {
-  feedAdjustmentSchema, feedClosingSchema, feedIssueSchema, feedMixSchema, feedOpeningSchema,
-  feedPurchaseSchema, productSchema,
+  deleteProductSchema, feedAdjustmentSchema, feedClosingSchema, feedIssueSchema, feedMixSchema, feedOpeningSchema,
+  feedPurchaseSchema, productSchema, updateProductSchema,
 } from "../../lib/domain/production-input";
-import { datesBetween, shiftBusinessDate } from "../../lib/format";
+import { businessDate, datesBetween, shiftBusinessDate } from "../../lib/format";
 import { requireRole } from "../auth/permissions";
 import { ServiceError } from "./errors";
 import { assertActiveBarn, farmCommand, farmEventOrder, farmOperators, farmReaders, farmWrite, isEffective, parseInput, type Store } from "./farm";
@@ -78,6 +79,52 @@ export async function createFeedProduct(headers: Headers, raw: unknown, db = dat
       if (!product) throw new ServiceError("conflict", "Kode pakan sudah digunakan.");
       await writeAudit(tx, { actorId: actor.id, actorRole: actor.role, action: "feed_product_created", entity: "feed_product", entityId: product.id });
       return product.id;
+    },
+  ));
+}
+
+export async function updateFeedProduct(headers: Headers, raw: unknown, db = database()) {
+  const { requestKey, productId, ...input } = parseInput(updateProductSchema, raw);
+  return farmWrite(headers, ["administrator"], db, (tx, actor) => recordOnce(
+    tx, { actorId: actor.id, command: "update_feed_product", requestKey }, { productId, ...input }, async () => {
+      const product = eq(feedProducts.id, productId);
+      const [before] = await tx.select().from(feedProducts).where(product).for("update");
+      if (!before) throw new ServiceError("not-found", "Jenis pakan tidak ditemukan.");
+
+      try {
+        await tx.update(feedProducts).set(input).where(product);
+      } catch (error) {
+        if (error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === "23505") {
+          throw new ServiceError("conflict", "Kode pakan sudah digunakan.");
+        }
+        throw error;
+      }
+      await writeAudit(tx, {
+        actorId: actor.id, actorRole: actor.role, action: "feed_product_updated", entity: "feed_product", entityId: productId,
+        businessDate: businessDate(), correlationId: requestKey, before, after: { ...before, ...input },
+      });
+      return productId;
+    },
+  ));
+}
+
+export async function deleteFeedProduct(headers: Headers, raw: unknown, db = database()) {
+  const { requestKey, productId } = parseInput(deleteProductSchema, raw);
+  return farmWrite(headers, ["administrator"], db, (tx, actor) => recordOnce(
+    tx, { actorId: actor.id, command: "delete_feed_product", requestKey }, { productId }, async () => {
+      const [before] = await tx.delete(feedProducts).where(eq(feedProducts.id, productId)).returning().catch((error: unknown) => {
+        if (error instanceof DrizzleQueryError && error.cause instanceof postgres.PostgresError && error.cause.code === "23503") {
+          throw new ServiceError("conflict", "Jenis pakan ini sudah digunakan dalam pencatatan dan harus disimpan untuk riwayat.");
+        }
+        throw error;
+      });
+      if (!before) throw new ServiceError("not-found", "Jenis pakan tidak ditemukan.");
+
+      await writeAudit(tx, {
+        actorId: actor.id, actorRole: actor.role, action: "feed_product_deleted", entity: "feed_product", entityId: productId,
+        businessDate: businessDate(), correlationId: requestKey, before,
+      });
+      return productId;
     },
   ));
 }

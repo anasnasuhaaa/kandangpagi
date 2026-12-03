@@ -61,6 +61,7 @@ export function LedgerFields({ fields, errors, update }: {
 
 export function LedgerForm({
   title, description, schema, action, fields, renderExtra, prepare, confirm, initial = {}, triggerVariant, destructive = false, intentIcon, preview,
+  submitLabel = "Simpan pencatatan", successMessage = "Pencatatan berhasil disimpan.",
 }: {
   title: string;
   description: string;
@@ -75,6 +76,8 @@ export function LedgerForm({
   intentIcon?: React.ComponentProps<typeof FormDialog>["intentIcon"];
   preview?: (values: RawForm) => string | undefined;
   triggerVariant?: React.ComponentProps<typeof Button>["variant"];
+  submitLabel?: string;
+  successMessage?: string;
 }) {
   const router = useRouter();
   const rowAction = useRowAction();
@@ -121,7 +124,7 @@ export function LedgerForm({
         setConfirmOpen(false);
         if (rowAction) rowAction.close();
         else setLocalOpen(false);
-        toast.success("Pencatatan berhasil disimpan.");
+        toast.success(successMessage);
         router.refresh();
       } else {
         setConfirmOpen(false);
@@ -164,7 +167,7 @@ export function LedgerForm({
     <>
       <FormDialog open={open} onOpenChange={changeOpen} title={title} description={description} triggerVariant={triggerVariant} pending={pending} intentIcon={intentIcon ?? (destructive ? undefined : "create")}>
         <DialogForm pending={pending} onSubmit={submit} action={<Button type="submit" className="min-h-11 sm:min-h-10" disabled={pending}>
-          {pending ? "Menyimpan…" : confirm ? "Periksa dan lanjutkan" : "Simpan pencatatan"}</Button>}>
+          {pending ? "Menyimpan…" : confirm ? "Periksa dan lanjutkan" : submitLabel}</Button>}>
           <input type="hidden" name="requestKey" value={rowAction?.requestKey ?? requestKey} />
           <LedgerFields fields={fields} errors={errors} update={update} />
           {renderExtra?.(errors, values, update)}

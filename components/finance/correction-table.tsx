@@ -56,7 +56,7 @@ export async function CorrectionTable({ path, tab, query, administrator, scope, 
   });
   return <section className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <MetricCard icon={History} label="Koreksi menunggu" value={requests.filter(({ request }) => request.status === "pending").length} />
+      <MetricCard icon={History} tone="warning" label="Koreksi menunggu" value={requests.filter(({ request }) => request.status === "pending").length} />
       {choices.length > 0 && <CorrectionForm choices={choices} direct={false} />}
     </div>
     <LedgerTable actionsAllowed={administrator} path={path} tab={tab} label="Permintaan koreksi" rows={rows} query={query} scope={scope} preserve={preserve}

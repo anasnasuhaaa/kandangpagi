@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { and, eq, inArray } from "drizzle-orm";
 import { connectDatabase } from "../../db";
-import { eggSales, farmCash, farmEvents, feedMixes } from "../../db/schema";
+import { auditEvents, eggSales, farmCash, farmEvents, feedMixes, feedProducts } from "../../db/schema";
 import { stockKey } from "../../lib/domain/inventory";
 import { businessDate, shiftBusinessDate } from "../../lib/format";
 import { eggProjection, eggView, gradeEggs, harvestEggs, sellEggs } from "../../server/services/eggs";
 import {
-  adjustFeed, buyFeed, closeBarnFeed, createFeedProduct, feedProjection, feedView, issueFeed, mixFeed, openFeedStock,
+  adjustFeed, buyFeed, closeBarnFeed, createFeedProduct, deleteFeedProduct, feedProjection, feedView, issueFeed, mixFeed, openFeedStock, updateFeedProduct,
 } from "../../server/services/feed";
 import { createBarn, createFlock } from "../../server/services/population";
 import { productionSummary } from "../../server/services/production-summary";
@@ -136,5 +136,40 @@ test("feed and egg stock use atomic dated ledgers and unique cash origins", asyn
     assert.equal(projection.balances.get(stockKey(null, supply))?.grams, 10000);
     assert.equal(projection.balances.get(stockKey(barnId, supply))?.grams, 30000);
     assert.equal((await db.select().from(farmCash).where(eq(farmCash.id, repeated.id))).length, 0);
+  });
+
+  await t.test("administrators can edit and hard-delete unused feed masters with an audit trail", async () => {
+    const spare = await master("INV-SPARE", "Pakan Cadangan", "ingredient");
+    const edit = { requestKey: randomUUID(), productId: spare, code: "inv-edited", name: "Pakan Uji Baru", kind: "complete" };
+    const remove = { requestKey: randomUUID(), productId: spare };
+    await assert.rejects(updateFeedProduct(abk.headers, edit, db), /tidak memiliki akses/);
+    await assert.rejects(deleteFeedProduct(owner.headers, remove, db), /tidak memiliki akses/);
+    await assert.rejects(updateFeedProduct(admin.headers, { ...edit, code: "INV-1" }, db), /Kode pakan sudah digunakan/);
+
+    assert.equal((await updateFeedProduct(admin.headers, edit, db)).id, spare);
+    assert.equal((await updateFeedProduct(admin.headers, edit, db)).replay, true);
+    const [edited] = await db.select().from(feedProducts).where(eq(feedProducts.id, spare));
+    assert.deepEqual(edited, { id: spare, code: "INV-EDITED", name: "Pakan Uji Baru", kind: "complete", active: true });
+    assert.equal((await deleteFeedProduct(admin.headers, remove, db)).id, spare);
+    assert.equal((await deleteFeedProduct(admin.headers, remove, db)).replay, true);
+    assert.equal((await db.select().from(feedProducts).where(eq(feedProducts.id, spare))).length, 0);
+
+    const audit = await db.select().from(auditEvents).where(and(
+      eq(auditEvents.entityId, spare), inArray(auditEvents.action, ["feed_product_updated", "feed_product_deleted"]),
+    ));
+    assert.equal(audit.length, 2);
+    assert.ok(audit.every(({ actorId, actorRole }) => actorId === admin.id && actorRole === "administrator"));
+    assert.deepEqual(audit.find(({ action }) => action === "feed_product_updated")?.after, edited);
+    assert.deepEqual(audit.find(({ action }) => action === "feed_product_deleted")?.before, edited);
+  });
+
+  await t.test("feed history prevents master deletion even for a zero daily reading", async () => {
+    const observed = await master("INV-OBSERVED", "Pakan Sisa Nol", "complete");
+    await closeBarnFeed(abk.headers, { ...record(today), productId: observed, barnId, closing: "0", waste: "0", returned: "0" }, db);
+    for (const used of [productId, observed]) {
+      await assert.rejects(deleteFeedProduct(admin.headers, { requestKey: randomUUID(), productId: used }, db), /harus disimpan untuk riwayat/);
+    }
+    assert.equal((await db.select().from(feedProducts).where(inArray(feedProducts.id, [productId, observed]))).length, 2);
+    assert.equal((await db.select().from(farmCash).where(eq(farmCash.id, receiptId))).length, 1);
   });
 });

@@ -28,6 +28,7 @@
 | 08 Password policy and visibility | Complete | [Report](reports/STAGE_08_REPORT.md) | Commit containing report | — |
 | 09 Calendar date fields | Complete | [Report](reports/STAGE_09_REPORT.md) | Commit containing report | — |
 | 10 Feed workflows | Complete | [Report](reports/STAGE_10_REPORT.md) | Commit containing report | — |
+| 11 Summary cards and feed catalog maintenance | Complete | [Report](reports/STAGE_11_REPORT.md) | Commit containing report | — |
 
 ## Environment inventory (Codex must fill in Stage 01/02, no secret values)
 
